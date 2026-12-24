@@ -361,8 +361,8 @@ async function politeWait(host: string): Promise<void> {
   lastHitByHost.set(host, Date.now())
 }
 
-const UA_FETCH = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Fetch (+dakai.research@gmail.com)'
-const UA_BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Browser (+dakai.research@gmail.com)'
+const UA_FETCH = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Fetch'
+const UA_BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Browser'
 
 async function fetchHtml(url: string): Promise<string | null> {
   let host = ''

@@ -76,7 +76,7 @@ async function politeWait(host: string): Promise<void> {
   queueMicrotask(release)
 }
 
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/2.2-Vision (+dakai.research@gmail.com)'
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/2.2-Vision'
 
 async function getHtml(url: string, timeoutMs = 15000): Promise<{ html: string; finalUrl: string } | null> {
   let host = ''
