@@ -260,7 +260,7 @@ export default function RestaurantCard({
               overlay. */}
           {hasAccolades && (
             <div className="pointer-events-auto w-fit">
-              <AccoladesBadges restaurant={restaurant} maxBadges={3} />
+              <AccoladesBadges restaurant={restaurant} maxBadges={3} linked />
             </div>
           )}
 
@@ -435,7 +435,7 @@ function HeroVariant({
               already convey tier and carry sr-only labels. */}
           {hasAccolades && (
             <div className="pointer-events-auto w-fit">
-              <AccoladesBadges restaurant={restaurant} maxBadges={3} />
+              <AccoladesBadges restaurant={restaurant} maxBadges={3} linked />
             </div>
           )}
 

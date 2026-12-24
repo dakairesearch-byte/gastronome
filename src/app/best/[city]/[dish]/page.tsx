@@ -266,7 +266,7 @@ export default async function DishPage({
                       {/* Accolades */}
                       {hasAccolades && (
                         <div className="pointer-events-auto w-fit pt-0.5">
-                          <AccoladesBadges restaurant={restaurant} maxBadges={3} />
+                          <AccoladesBadges restaurant={restaurant} maxBadges={3} linked />
                         </div>
                       )}
                     </div>

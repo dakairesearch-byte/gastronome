@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
@@ -35,12 +35,7 @@ export interface UseCity {
  *   When provided we skip the client-side fetch (useful when a server
  *   component already has the list). Otherwise we fetch from `cities`.
  */
-// Client-only readers used as lazy useState initializers. Returning the same
-// value on the server (null) and computing the real value on the client at
-// init avoids a synchronous setState-in-an-effect (react-hooks/set-state-in-
-// effect) — the lint-correct way to hydrate client-only state.
 function readStoredCity(): string | null {
-  if (typeof window === 'undefined') return null
   try {
     return window.localStorage.getItem(CITY_STORAGE_KEY)?.trim() || null
   } catch {
@@ -48,24 +43,24 @@ function readStoredCity(): string | null {
   }
 }
 function readUrlCity(): string | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return new URLSearchParams(window.location.search).get('city')?.trim() || null
-  } catch {
-    return null
-  }
+  return new URLSearchParams(window.location.search).get('city')?.trim() || null
 }
+
+/** Neither source changes behind our back; setCity() covers in-app changes. */
+const subscribeToNothing = () => () => {}
+const nullOnServer = () => null
 
 export function useCity(initialCities?: string[]): UseCity {
   const router = useRouter()
 
-  // Initialised once from localStorage + the live URL (no setState-in-effect).
-  // We deliberately avoid useSearchParams() — this hook is consumed by the
-  // root-layout <Navigation>, where useSearchParams would force a CSR bailout
-  // needing a Suspense boundary. The setter below keeps both fresh on in-app
-  // city changes; a full reload re-reads the URL via the initializer.
-  const [stored, setStored] = useState<string | null>(readStoredCity)
-  const [urlCity, setUrlCity] = useState<string | null>(readUrlCity)
+  // useSyncExternalStore renders the default city on the server and during
+  // hydration, then the visitor's own city. Reading storage in a useState
+  // initializer instead made the two renders disagree and React threw the
+  // server HTML away. We avoid useSearchParams() because this hook runs in the
+  // root-layout <Navigation>, where it would force a client-only bailout.
+  const stored = useSyncExternalStore(subscribeToNothing, readStoredCity, nullOnServer)
+  const urlCity = useSyncExternalStore(subscribeToNothing, readUrlCity, nullOnServer)
+  const [picked, setPicked] = useState<string | null>(null)
   const [cities, setCities] = useState<string[]>(initialCities ?? [])
 
   // Fetch active cities client-side unless the caller passed a list.
@@ -86,7 +81,7 @@ export function useCity(initialCities?: string[]): UseCity {
     }
   }, [initialCities])
 
-  const city = urlCity || stored || DEFAULT_CITY
+  const city = picked || urlCity || stored || DEFAULT_CITY
 
   const setCity = useCallback(
     (next: string) => {
@@ -95,13 +90,9 @@ export function useCity(initialCities?: string[]): UseCity {
       try {
         window.localStorage.setItem(CITY_STORAGE_KEY, trimmed)
       } catch {
-        /* ignore — see above */
+        /* storage blocked; the URL still carries the city */
       }
-      setStored(trimmed)
-      // Optimistically reflect the selection so the resolved `city` updates
-      // immediately even when navigating within /discover (pathname stays
-      // the same, so the URL-reading effect above wouldn't otherwise refire).
-      setUrlCity(trimmed)
+      setPicked(trimmed)
       router.push(`/discover?city=${encodeURIComponent(trimmed)}`)
     },
     [router]

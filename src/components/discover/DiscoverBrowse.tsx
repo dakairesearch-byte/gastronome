@@ -27,7 +27,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import Top10Trending from '@/components/explore/Top10Trending'
 import useDiscoverResults from '@/lib/hooks/useDiscoverResults'
-import { DEFAULT_FILTERS } from '@/components/search/SearchFiltersSidebar'
+import { DEFAULT_FILTERS } from '@/lib/discoverFilters'
 import {
   EDITORIAL_COLLECTIONS,
   type EditorialCollection,

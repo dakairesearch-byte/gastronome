@@ -14,7 +14,7 @@ import { searchDishes, type DishHit, type DishRestaurant } from '@/lib/dishSearc
 import { containsAny, ilikeAny } from '@/lib/postgrest'
 import { gastronomeScore } from '@/lib/score'
 import type { Restaurant } from '@/types/database'
-import type { SearchFilters } from '@/components/search/SearchFiltersSidebar'
+import type { SearchFilters } from '@/lib/discoverFilters'
 
 /* ------------------------------------------------------------------ */
 /*  Public contract types                                              */

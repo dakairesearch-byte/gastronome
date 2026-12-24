@@ -616,7 +616,7 @@ export default async function RestaurantPage({
           }}
         >
           <div className="max-w-6xl mx-auto px-6 lg:px-8 py-4">
-            <AccoladesBadges restaurant={restaurant} />
+            <AccoladesBadges restaurant={restaurant} linked />
           </div>
         </div>
       )}

@@ -19,6 +19,9 @@ export function getDesignationDisplay(designation: string | null | undefined): s
 interface AccoladesBadgesProps {
   restaurant: Restaurant
   maxBadges?: number
+  /** Link badges to their source. Must be off inside a card that is itself a
+   *  link: nested <a> tags are invalid HTML and break hydration. */
+  linked?: boolean
 }
 
 function BadgeLink({ href, children }: { href?: string | null; children: React.ReactNode }) {
@@ -32,7 +35,7 @@ function BadgeLink({ href, children }: { href?: string | null; children: React.R
   return <>{children}</>
 }
 
-export default function AccoladesBadges({ restaurant, maxBadges }: AccoladesBadgesProps) {
+export default function AccoladesBadges({ restaurant, maxBadges, linked = false }: AccoladesBadgesProps) {
   const badges: React.ReactNode[] = []
 
   // Append the recognition year when known so a stale accolade doesn't read
@@ -65,7 +68,7 @@ export default function AccoladesBadges({ restaurant, maxBadges }: AccoladesBadg
   if (michelinStars > 0) {
     const starsLabel = `${michelinStars} Michelin ${michelinStars === 1 ? 'Star' : 'Stars'} — Michelin Guide's highest distinction, awarded for exceptional cooking.`
     badges.push(
-      <BadgeLink key="michelin-stars" href={restaurant.michelin_url}>
+      <BadgeLink key="michelin-stars" href={linked ? restaurant.michelin_url : null}>
         <span
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold shadow-sm"
           title={starsLabel}
@@ -90,7 +93,7 @@ export default function AccoladesBadges({ restaurant, maxBadges }: AccoladesBadg
   if (restaurant.michelin_designation && michelinStars === 0) {
     const designationLabel = `${getDesignationDisplay(restaurant.michelin_designation)} — recognized by the Michelin Guide.`
     badges.push(
-      <BadgeLink key="michelin-designation" href={restaurant.michelin_url}>
+      <BadgeLink key="michelin-designation" href={linked ? restaurant.michelin_url : null}>
         <span
           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-semibold"
           title={designationLabel}
@@ -110,7 +113,7 @@ export default function AccoladesBadges({ restaurant, maxBadges }: AccoladesBadg
     // Wrapped in BadgeLink to match the Michelin/Eater pattern even when
     // there's no URL (it falls back to a plain span). When a `jbf_url`
     // column lands on `restaurants`, this will become clickable for free.
-    const jbfHref = extras.jbf_url ?? null
+    const jbfHref = linked ? extras.jbf_url : null
     const jbfYear = extras.jbf_year ?? null
     badges.push(
       <BadgeLink key="james-beard" href={jbfHref}>
@@ -129,7 +132,7 @@ export default function AccoladesBadges({ restaurant, maxBadges }: AccoladesBadg
   // Eater list when we have an eater_url. BadgeLink falls back to a plain
   // span when href is null, matching the Michelin/JBF pattern above.
   if (restaurant.eater_38) {
-    const eaterHref = extras.eater_url ?? null
+    const eaterHref = linked ? extras.eater_url : null
     // Append the listing year when known ("Eater 38 '25") so stale
     // listings don't look equally authoritative as a current pick.
     const eaterYear = extras.eater_year ?? null

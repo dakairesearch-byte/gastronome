@@ -46,8 +46,8 @@ import { ScorePill } from '@/components/GastronomeScoreBadge'
 import useDiscoverResults, {
   RESULT_CAP,
 } from '@/lib/hooks/useDiscoverResults'
-import type { SearchFilters } from '@/components/search/SearchFiltersSidebar'
-import { DEFAULT_FILTERS } from '@/components/search/SearchFiltersSidebar'
+import type { SearchFilters } from '@/lib/discoverFilters'
+import { DEFAULT_FILTERS } from '@/lib/discoverFilters'
 import { gastronomeScore } from '@/lib/score'
 import { getRestaurantPhotoUrl, isStockFallbackPhoto } from '@/lib/restaurant'
 import type { Restaurant } from '@/types/database'

@@ -8,6 +8,12 @@ import StaticMapTile from '@/components/StaticMapTile'
 import { gastronomeScore } from '@/lib/score'
 import { Restaurant } from '@/types/database'
 
+declare global {
+  interface Window {
+    google?: { maps?: any }
+  }
+}
+
 export interface MapBounds {
   north: number
   south: number

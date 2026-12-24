@@ -28,7 +28,7 @@ import RestaurantCard from '@/components/RestaurantCard'
 import EmptyState from '@/components/EmptyState'
 import { RestaurantCardSkeleton } from '@/components/LoadingSkeleton'
 import useDiscoverResults, { RESULT_CAP } from '@/lib/hooks/useDiscoverResults'
-import { DEFAULT_FILTERS, type SearchFilters } from '@/components/search/SearchFiltersSidebar'
+import { DEFAULT_FILTERS, type SearchFilters } from '@/lib/discoverFilters'
 
 /* ------------------------------------------------------------------ */
 /*  Section heading — a calm hairline divider with an icon + label     */

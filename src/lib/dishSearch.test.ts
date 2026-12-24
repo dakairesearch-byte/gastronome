@@ -90,7 +90,7 @@ function fakeClient(rows: Record<string, unknown[]>) {
       const builder: Record<string, unknown> = {
         then: (resolve: (v: unknown) => void) => resolve({ data: rows[table] ?? [], error: null }),
       }
-      for (const method of ['select', 'eq', 'order', 'limit', 'filter', 'or']) {
+      for (const method of ['select', 'eq', 'neq', 'order', 'limit', 'filter', 'or']) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ table, method, args })
           return builder
@@ -143,6 +143,16 @@ describe('searchDishes', () => {
       ['a', 'Pizza', true],
       ['b', 'Clam Pizza', false],
     ])
+  })
+
+  it('ignores menu rows that were guessed from review text', async () => {
+    const { client, calls } = fakeClient({})
+    await searchDishes(client, { query: 'pizza', limit: 5 })
+    expect(calls).toContainEqual({
+      table: 'restaurant_menu_items',
+      method: 'neq',
+      args: ['source', 'review-derived'],
+    })
   })
 
   it('skips the menu lookup when ranked dishes already fill the page', async () => {

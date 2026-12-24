@@ -1,3 +1,4 @@
+import { SITE_URL } from '@/lib/siteUrl'
 import type { Metadata, Viewport } from 'next'
 import { DM_Sans, Spectral } from 'next/font/google'
 import './globals.css'
@@ -37,14 +38,8 @@ const spectral = Spectral({
 })
 
 export const metadata: Metadata = {
-  // metadataBase makes relative OG/Twitter image URLs resolve to absolute
-  // URLs (crawlers reject relative image paths). Falls back to the
-  // Vercel-injected VERCEL_URL (preview deployments) then localhost for
-  // local dev; production always sets NEXT_PUBLIC_SITE_URL.
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-  ),
+  // Makes relative OG/Twitter image URLs absolute; crawlers reject relative ones.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Gastronome — Every Restaurant Rating in One Place',
     template: '%s · Gastronome',

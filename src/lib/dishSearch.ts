@@ -154,6 +154,10 @@ const FETCH_LIMIT = 300
 /** Longer "names" are scraped menu paragraphs, not dishes. */
 const MAX_MENU_NAME_LENGTH = 100
 
+/** Rows guessed from review text, not read off a menu, and often wrong: they
+ *  put General Tso's Chicken at Atomix, a Korean tasting-menu restaurant. */
+const GUESSED_MENU_SOURCE = 'review-derived'
+
 const RESTAURANT_COLUMNS =
   'id, name, city, neighborhood, cuisine, google_rating, google_review_count, ' +
   'yelp_rating, yelp_review_count, michelin_stars, michelin_designation, ' +
@@ -213,6 +217,7 @@ export async function searchDishes(
     .from('restaurant_menu_items')
     .select(`item_name, restaurant:restaurants!inner(${RESTAURANT_COLUMNS})`)
     .eq('restaurant.flagged_for_removal', false)
+    .neq('source', GUESSED_MENU_SOURCE)
     .order('restaurant(google_review_count)', { ascending: false, nullsFirst: false })
     .limit(FETCH_LIMIT)
   for (const p of patterns) menu = menu.filter('item_name', 'imatch', p)

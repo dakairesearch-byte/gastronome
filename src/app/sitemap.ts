@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/siteUrl'
 import { createClient } from '@supabase/supabase-js'
 import { getAllQualifyingDishPages } from '@/lib/dishPages'
 
@@ -15,12 +16,8 @@ export const revalidate = 86400
  * than throwing and producing no sitemap at all.
  *
  * `metadataBase` (set in layout.tsx) does NOT apply to sitemap URLs —
- * the spec requires absolute `<loc>` values, so we build them from
- * NEXT_PUBLIC_SITE_URL here.
+ * the spec requires absolute `<loc>` values, so we build them from SITE_URL.
  */
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-).replace(/\/$/, '')
 
 type StaticRoute = {
   path: string
