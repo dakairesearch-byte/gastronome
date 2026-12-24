@@ -12,7 +12,6 @@ import Breadcrumb from '@/components/Breadcrumb'
 import GastronomeScoreBadge from '@/components/GastronomeScoreBadge'
 import ConsensusBreakdown from '@/components/ConsensusBreakdown'
 import VerdictCard from '@/components/VerdictCard'
-import ScoreSparkline from '@/components/ScoreSparkline'
 import StaticMapTile from '@/components/StaticMapTile'
 import { gastronomeScore, GASTRONOME_SCORE_MAX_SOURCES } from '@/lib/score'
 import { GoogleGIcon } from '@/components/brands/BrandIcons'
@@ -326,13 +325,13 @@ export default async function RestaurantPage({
       {/* Hero */}
       <div className="relative overflow-hidden" style={{ backgroundColor: '#1a1a1a' }}>
         {photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element
           // Opacity bumped from 30% → 55% so the hero photo is actually
           // visible under the gradient — was nearly invisible (sweep v2
           // restaurant-detail + food-photography P1). The gradient below
           // still keeps the bottom-third dark enough for the title to
           // read legibly. Descriptive alt for the cuisine context that
           // accessibility specialist flagged.
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={photoUrl}
             alt={`${restaurant.cuisine ?? 'Restaurant'} interior or signature dish at ${restaurant.name}`}
@@ -440,7 +439,6 @@ export default async function RestaurantPage({
             {score && (
               <div className="mt-3 flex items-end gap-4 flex-wrap">
                 <GastronomeScoreBadge score={score} />
-                <ScoreSparkline restaurantId={id} className="mb-1 opacity-90" />
               </div>
             )}
 

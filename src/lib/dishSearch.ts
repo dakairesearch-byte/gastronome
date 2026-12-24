@@ -43,7 +43,7 @@ const ACCENTED: Record<string, string> = {
   y: 'ýÿỳỵỷỹ',
 }
 
-export function foldAccents(text: string): string {
+function foldAccents(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

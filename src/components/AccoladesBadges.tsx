@@ -11,7 +11,7 @@ const DESIGNATION_DISPLAY: Record<string, string> = {
   selected: 'Michelin Selected',
 }
 
-export function getDesignationDisplay(designation: string | null | undefined): string {
+function getDesignationDisplay(designation: string | null | undefined): string {
   if (!designation) return ''
   return DESIGNATION_DISPLAY[designation] || designation.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }

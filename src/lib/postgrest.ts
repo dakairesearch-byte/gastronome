@@ -7,7 +7,7 @@
  */
 
 /** Quote a value for `.or()`, dropping ilike wildcards the user typed. */
-export function orValue(value: string): string {
+function orValue(value: string): string {
   return value.replace(/[%_*\\"]/g, '')
 }
 

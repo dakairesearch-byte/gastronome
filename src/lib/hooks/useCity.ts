@@ -18,7 +18,7 @@ import { createClient } from '@/lib/supabase/client'
  * shared `/discover?city=Chicago` link should win over a stale local
  * preference.
  */
-export const CITY_STORAGE_KEY = 'gastro_city'
+const CITY_STORAGE_KEY = 'gastro_city'
 export const DEFAULT_CITY = 'New York'
 
 export interface UseCity {

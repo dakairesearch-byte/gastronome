@@ -313,11 +313,7 @@ function writeCollections(collections: Collection[]) {
 
 // ---------- Favorites API (bookmark toggle) ----------
 
-export function getFavorites(): string[] {
-  return readFavorites()
-}
-
-export function isFavorite(restaurantId: string): boolean {
+function isFavorite(restaurantId: string): boolean {
   return readFavorites().includes(restaurantId)
 }
 
@@ -367,10 +363,6 @@ export function toggleFavorite(restaurantId: string): boolean {
 }
 
 // ---------- Collections API ----------
-
-export function getCollections(): Collection[] {
-  return readCollections()
-}
 
 /**
  * Create a new collection with the given display name. Throws if the
@@ -440,7 +432,7 @@ export function deleteCollection(id: string): void {
   }
 }
 
-export function addToCollection(collectionId: string, restaurantId: string): void {
+function addToCollection(collectionId: string, restaurantId: string): void {
   const collections = readCollections()
   const next = collections.map((c) => {
     if (c.id !== collectionId) return c
@@ -465,7 +457,7 @@ export function addToCollection(collectionId: string, restaurantId: string): voi
   }
 }
 
-export function removeFromCollection(collectionId: string, restaurantId: string): void {
+function removeFromCollection(collectionId: string, restaurantId: string): void {
   const collections = readCollections()
   const next = collections.map((c) =>
     c.id !== collectionId
@@ -503,11 +495,6 @@ export function toggleInCollection(collectionId: string, restaurantId: string): 
   if (nowIn) addToCollection(collectionId, restaurantId)
   else removeFromCollection(collectionId, restaurantId)
   return nowIn
-}
-
-/** All collections that already contain the given restaurant. */
-export function getCollectionsForRestaurant(restaurantId: string): Collection[] {
-  return readCollections().filter((c) => c.restaurantIds.includes(restaurantId))
 }
 
 // ---------- React hooks (useSyncExternalStore) ----------

@@ -27,7 +27,6 @@ export default function ConsensusBreakdown({
   const normals = breakdown.map((c) => c.normalized)
   const lo = normals.length ? Math.min(...normals) : value
   const hi = normals.length ? Math.max(...normals) : value
-  const spread = hi - lo
 
   // Verdict on agreement — the one-line "how much do they agree?" read.
   // Derived from the SAME tier function as VerdictCard (src/lib/verdict.ts)

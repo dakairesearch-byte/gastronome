@@ -71,7 +71,6 @@ export default function ResetPasswordPage() {
       active = false
       sub.subscription.unsubscribe()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [supabase])
 
   const handleSubmit = async (e: React.FormEvent) => {

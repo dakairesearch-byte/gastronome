@@ -1,7 +1,7 @@
 import type { Restaurant, SourceRating } from '@/types/database'
 import SourceBadge from './SourceBadge'
 
-export function getSourceRatings(restaurant: Restaurant): SourceRating[] {
+function getSourceRatings(restaurant: Restaurant): SourceRating[] {
   const ratings: SourceRating[] = []
 
   if (restaurant.google_rating != null) {
