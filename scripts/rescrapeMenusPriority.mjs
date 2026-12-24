@@ -31,20 +31,19 @@
 //     + is_featured
 //
 // Usage:
-//   node scripts/rescrapeMenusPriority.mjs            # writes the priority id file (dry)
-//   node scripts/rescrapeMenusPriority.mjs --limit=400
-//   node scripts/rescrapeMenusPriority.mjs --tier=1   # only never-attempted-with-website
-//   node scripts/rescrapeMenusPriority.mjs --run --shardCount=5   # build list AND scrape
+//   npx tsx scripts/rescrapeMenusPriority.mjs            # writes the priority id file (dry)
+//   npx tsx scripts/rescrapeMenusPriority.mjs --limit=400
+//   npx tsx scripts/rescrapeMenusPriority.mjs --tier=1   # only never-attempted-with-website
+//   npx tsx scripts/rescrapeMenusPriority.mjs --run --shardCount=5   # build list AND scrape
 
+import { loadEnv } from './lib/env';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
-const env = Object.fromEntries(
-  fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-    .split('\n').filter(l => l.includes('=') && !l.trim().startsWith('#'))
-    .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })
+loadEnv();
+const env = process.env;
 );
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL, SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPA || !SKEY) { console.error('missing env (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)'); process.exit(1); }

@@ -18,7 +18,7 @@ export const SKUS: Record<Sku, { free: number; usdPer1000: number; fields: strin
     free: 1000,
     usdPer1000: 20,
     fields:
-      'id,displayName,businessStatus,location,rating,userRatingCount,priceLevel,' +
+      'id,displayName,primaryTypeDisplayName,businessStatus,location,rating,userRatingCount,priceLevel,' +
       'websiteUri,nationalPhoneNumber,regularOpeningHours.weekdayDescriptions',
   },
   // Place Details Pro
@@ -34,6 +34,7 @@ export const SKUS: Record<Sku, { free: number; usdPer1000: number; fields: strin
 export type Place = {
   id: string
   displayName?: { text?: string }
+  primaryTypeDisplayName?: { text?: string }
   formattedAddress?: string
   location?: { latitude: number; longitude: number }
   businessStatus?: string
@@ -61,6 +62,8 @@ export type RestaurantRow = {
   website: string | null
   hours: Record<string, string> | null
   business_status: string | null
+  flagged_for_removal: boolean
+  cuisine: string | null
   last_fetched_at: string | null
 }
 
@@ -165,6 +168,24 @@ export function parseHours(lines: string[]): Record<string, string> {
   return hours
 }
 
+/** `Italian Restaurant` → `Italian`. Anything vaguer says too little to use. */
+export function cuisineFrom(place: Place): string | undefined {
+  return place.primaryTypeDisplayName?.text?.match(/^(.+) Restaurant$/)?.[1]
+}
+
+/**
+ * A place that closes for good is also flagged, which is what search and
+ * checklists hide by. The flag comes off if Google says it reopened.
+ */
+export function statusPatch(row: RestaurantRow, status: string | undefined): RestaurantPatch {
+  if (!status || status === row.business_status) return {}
+  if (status === 'CLOSED_PERMANENTLY') return { business_status: status, flagged_for_removal: true }
+  if (row.business_status === 'CLOSED_PERMANENTLY') {
+    return { business_status: status, flagged_for_removal: false }
+  }
+  return { business_status: status }
+}
+
 const sortedJson = (value: unknown) =>
   value && typeof value === 'object'
     ? JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
@@ -173,12 +194,12 @@ const sortedJson = (value: unknown) =>
 /**
  * The columns whose value should change. Google's current value replaces ours,
  * but a field missing from the response never blanks one we have, and
- * coordinates are only filled in, never moved.
+ * cuisine and coordinates are only filled in, never replaced.
  */
 export function buildPatch(row: RestaurantRow, place: Place): RestaurantPatch {
   const next: RestaurantPatch = {
+    ...statusPatch(row, place.businessStatus),
     google_place_id: place.id,
-    business_status: place.businessStatus,
     google_rating: place.rating,
     google_review_count: place.userRatingCount,
     price_range: place.priceLevel ? PRICE[place.priceLevel] : undefined,
@@ -187,6 +208,7 @@ export function buildPatch(row: RestaurantRow, place: Place): RestaurantPatch {
   }
   const lines = place.regularOpeningHours?.weekdayDescriptions
   if (lines?.length) next.hours = parseHours(lines)
+  if (!row.cuisine) next.cuisine = cuisineFrom(place)
   if (place.location && (row.latitude == null || row.longitude == null)) {
     next.latitude = place.location.latitude
     next.longitude = place.location.longitude

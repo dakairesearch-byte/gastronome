@@ -13,7 +13,8 @@
  *   --write      save; without it nothing is written, though Google still counts the calls
  *   --allow-paid go past Google's free monthly calls
  *
- * It never deletes a restaurant and never blanks a value. Old values of every
+ * It never deletes a restaurant (one that closed for good is flagged) and
+ * never blanks a value. Old values of every
  * changed row go to tmp/refresh-google-<time>.jsonl. Each run adds a
  * fetch_logs row, which is also how the next run knows this month's usage.
  *
@@ -33,6 +34,7 @@ import {
   nameOverlap,
   noCalls,
   pickMatch,
+  statusPatch,
   statusSlice,
   type Calls,
   type RestaurantPatch,
@@ -43,7 +45,8 @@ import {
 const LOG_SOURCE = 'google_refresh'
 const COLUMNS =
   'id,name,address,neighborhood,city,latitude,longitude,google_place_id,google_rating,' +
-  'google_review_count,price_range,phone,website,hours,business_status,last_fetched_at'
+  'google_review_count,price_range,phone,website,hours,business_status,' +
+  'flagged_for_removal,cuisine,last_fetched_at'
 
 const { values: args } = parseArgs({
   // `--status` alone means today's slice.
@@ -88,7 +91,6 @@ async function loadRestaurants(): Promise<RestaurantRow[]> {
     const { data, error } = await sb
       .from('restaurants')
       .select(COLUMNS)
-      .eq('flagged_for_removal', false)
       .order('id')
       .range(from, from + 999)
       .returns<RestaurantRow[]>()
@@ -161,7 +163,7 @@ const oldestFirst = (a: RestaurantRow, b: RestaurantRow) =>
 async function main() {
   const rows = await loadRestaurants()
   const used = await callsThisMonth()
-  const open = rows.filter((r) => r.business_status !== 'CLOSED_PERMANENTLY')
+  const open = rows.filter((r) => !r.flagged_for_removal && r.business_status !== 'CLOSED_PERMANENTLY')
   const idOwner = new Map(rows.map((r) => [r.google_place_id, r.id]))
 
   /** Trim a stage to what is left of the free calls. */
@@ -229,9 +231,7 @@ async function main() {
       try {
         const { businessStatus } = await google.status(row.google_place_id!)
         stats.status_checked++
-        if (businessStatus && businessStatus !== row.business_status) {
-          await save(row, { business_status: businessStatus }, false)
-        }
+        await save(row, statusPatch(row, businessStatus), false)
       } catch (e) {
         await rematchIfGone(row, e)
       }

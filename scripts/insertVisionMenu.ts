@@ -2,20 +2,11 @@
 // Usage: node scripts/insertVisionMenu.ts <path-to-json>
 // JSON shape:
 //   { restaurant_id: string, items: [{ item_name, price_cents?: number, section?, description? }] }
-import { createClient } from '@supabase/supabase-js'
+import { loadEnv, supabaseFor } from './lib/env'
 import * as fs from 'fs'
-import * as path from 'path'
 
-const envPath = path.join(process.cwd(), '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
-  }
-}
-const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+loadEnv()
+const supabase = supabaseFor('read') // prefers the service-role key, which --write needs
 
 async function main() {
   const file = process.argv[2]

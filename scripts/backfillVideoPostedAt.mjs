@@ -22,16 +22,15 @@
 //     (defensive against the exact future-date corruption fixed in item 5a).
 //   * Resume-safe via tmp/posted_at_done.json. --dry prints without writing.
 //
-// Usage: node scripts/backfillVideoPostedAt.mjs [--limit=N] [--platform=tiktok|instagram] [--dry]
+// Usage: npx tsx scripts/backfillVideoPostedAt.mjs [--limit=N] [--platform=tiktok|instagram] [--dry]
 
+import { loadEnv } from './lib/env';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
-const env = Object.fromEntries(
-  fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-    .split('\n').filter(l => l.includes('=') && !l.trim().startsWith('#'))
-    .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })
+loadEnv();
+const env = process.env;
 );
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL, SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPA || !SKEY) { console.error('missing env (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)'); process.exit(1); }

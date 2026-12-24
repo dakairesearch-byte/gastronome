@@ -6,17 +6,16 @@
 // Dependency-free (Node 20). Resume-safe via tmp/ig_cache_done.json. Idempotent.
 //
 // Usage:
-//   node scripts/cacheInstagramThumbs.mjs --limit=5    # small live test
-//   node scripts/cacheInstagramThumbs.mjs              # full run
+//   npx tsx scripts/cacheInstagramThumbs.mjs --limit=5    # small live test
+//   npx tsx scripts/cacheInstagramThumbs.mjs              # full run
 
+import { loadEnv } from './lib/env';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const ROOT = '/Users/dn/Documents/Claude/Projects/Food Review App/epicurious';
-const env = Object.fromEntries(
-  fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-    .split('\n').filter(l => l.includes('=') && !l.trim().startsWith('#'))
-    .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })
+const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
+loadEnv();
+const env = process.env;
 );
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL;
 const SKEY = env.SUPABASE_SERVICE_ROLE_KEY;

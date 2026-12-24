@@ -10,6 +10,7 @@ import {
   noCalls,
   parseHours,
   pickMatch,
+  statusPatch,
   statusSlice,
   type Place,
   type RestaurantRow,
@@ -31,6 +32,8 @@ const row = (over: Partial<RestaurantRow> = {}): RestaurantRow => ({
   website: null,
   hours: null,
   business_status: 'OPERATIONAL',
+  flagged_for_removal: false,
+  cuisine: 'Italian',
   last_fetched_at: null,
   ...over,
 })
@@ -138,6 +141,40 @@ describe('buildPatch', () => {
     const moved = place('Via Carota', { location: far })
     expect(buildPatch(row(), moved)).not.toHaveProperty('latitude')
     expect(buildPatch(row({ latitude: null, longitude: null }), moved)).toMatchObject(far)
+  })
+})
+
+describe('buildPatch cuisine', () => {
+  const thai = place('Via Carota', { primaryTypeDisplayName: { text: 'Thai Restaurant' } })
+
+  it('fills a missing cuisine but never replaces one', () => {
+    expect(buildPatch(row({ cuisine: null }), thai)).toMatchObject({ cuisine: 'Thai' })
+    expect(buildPatch(row(), thai)).not.toHaveProperty('cuisine')
+  })
+
+  it('skips types that do not name a cuisine', () => {
+    const vague = place('Via Carota', { primaryTypeDisplayName: { text: 'Restaurant' } })
+    expect(buildPatch(row({ cuisine: null }), vague)).not.toHaveProperty('cuisine')
+  })
+})
+
+describe('statusPatch', () => {
+  it('flags a place that closed for good, and unflags one that reopened', () => {
+    expect(statusPatch(row(), 'CLOSED_PERMANENTLY')).toEqual({
+      business_status: 'CLOSED_PERMANENTLY',
+      flagged_for_removal: true,
+    })
+    const closed = row({ business_status: 'CLOSED_PERMANENTLY', flagged_for_removal: true })
+    expect(statusPatch(closed, 'OPERATIONAL')).toEqual({
+      business_status: 'OPERATIONAL',
+      flagged_for_removal: false,
+    })
+  })
+
+  it('leaves the flag alone for a temporary closure or no change', () => {
+    expect(statusPatch(row(), 'CLOSED_TEMPORARILY')).toEqual({ business_status: 'CLOSED_TEMPORARILY' })
+    expect(statusPatch(row({ flagged_for_removal: true }), 'OPERATIONAL')).toEqual({})
+    expect(statusPatch(row(), undefined)).toEqual({})
   })
 })
 

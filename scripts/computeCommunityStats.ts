@@ -30,27 +30,11 @@
  *   npx tsx scripts/computeCommunityStats.ts --sleep    # random 0-20 min sleep first
  *   npx tsx scripts/computeCommunityStats.ts --restaurant=<id>  # single restaurant
  */
-import { createClient } from '@supabase/supabase-js'
-import * as fs from 'fs'
-import * as path from 'path'
+import { loadEnv, supabaseFor } from './lib/env'
 import { gastronomeScore } from '../src/lib/score'
 
-// ─── Env loading (.env.local, matching existing script convention) ────────────
-const envPath = path.join(process.cwd(), '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
-  }
-}
-
-const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-if (!SUPA_URL || !SUPA_KEY) {
-  console.error('Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in .env.local')
-  process.exit(1)
-}
-const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+loadEnv()
+const sb = supabaseFor('read') // prefers the service-role key, which --write needs
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
 const args = Object.fromEntries(
