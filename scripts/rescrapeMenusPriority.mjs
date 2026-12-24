@@ -44,7 +44,6 @@ import { spawn } from 'node:child_process';
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
 loadEnv();
 const env = process.env;
-);
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL, SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPA || !SKEY) { console.error('missing env (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY)'); process.exit(1); }
 

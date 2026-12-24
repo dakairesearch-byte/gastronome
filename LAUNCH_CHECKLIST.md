@@ -25,13 +25,15 @@ in prod until these client env vars exist **and a build runs after adding them**
 - [ ] Verify Maps JavaScript API, Maps Static API, and Places API are all enabled on the key.
 
 ### 2. Rotate the originally-leaked API keys
-Keys were committed/inlined earlier in the repo's history (and in `scripts/*.sh`).
+**Urgent: the repo is public and its history holds the service-role key, which
+bypasses every access rule on the live database.** Deleting the files did not
+remove the key from history; only rotating it helps.
 - [ ] Rotate `GOOGLE_PLACES_API_KEY` (server) + the Supabase service-role key if ever exposed.
-- [ ] Move any inline secrets in `scripts/*.sh` to env vars; never commit new secrets.
+- [x] Inline secrets in `scripts/*.sh` are gone from the current code.
 - [ ] Confirm `.env.local` stays gitignored (it is).
 
 ### 3. Set remaining prod / CI env vars
-- [ ] `NEXT_PUBLIC_SITE_URL` = https://gastronome.vercel.app (canonical URLs, sitemap, OG)
+- [ ] `NEXT_PUBLIC_SITE_URL`: optional now. Set it only when you have your own domain.
 - [ ] `SENTRY_DSN` (+ `NEXT_PUBLIC_SENTRY_DSN`) if using Sentry
 - [ ] `ADMIN_USER_IDS` (comma-separated auth UUIDs allowed into /admin)
 - [ ] GitHub Actions secrets for CI (Supabase URL/anon key, etc.) so the workflow + nightly health check run.
@@ -63,12 +65,11 @@ a fake address and get straight in). Fine for beta; revisit before emailing user
 
 ## 🟡 P2 — Data freshness & ranking
 
-### 7. Full data re-enrichment
-Catalog was last enriched **May 13** — ratings, review counts, photos, videos,
-and menus are all stale. The Gastronome Score is only as good as this data.
-- [ ] Re-run Google Places enrichment (ratings, review counts, photos, coords).
-- [ ] Refresh Yelp ratings/counts.
-- [ ] Re-pull TikTok/Instagram videos.
+### 7. Turn on the data refresh
+Google data was last fetched between April and June 2026. The nightly job is
+rewritten to stay within Google's free calls, but GitHub has it switched off.
+- [ ] Add the repository secrets and enable the workflow: steps in `scripts/README.md`.
+- [ ] Yelp, Infatuation and award data have no working scraper.
 
 ### 8. Refresh `social_score` nightly
 The new social-buzz signal reflects the **last video pull**. Schedule the

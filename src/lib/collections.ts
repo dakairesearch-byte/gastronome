@@ -313,10 +313,6 @@ function writeCollections(collections: Collection[]) {
 
 // ---------- Favorites API (bookmark toggle) ----------
 
-function isFavorite(restaurantId: string): boolean {
-  return readFavorites().includes(restaurantId)
-}
-
 /**
  * Toggle a restaurant in the favorites list. Newly-added favorites go
  * to the front so the home page "Your Favorites" rail shows the

@@ -16,7 +16,6 @@ import path from 'node:path';
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
 loadEnv();
 const env = process.env;
-);
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL;
 const SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 if (!SUPA || !SKEY) { console.error('Missing env'); process.exit(1); }
