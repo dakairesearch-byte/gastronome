@@ -19,7 +19,8 @@
  * URL is the source of truth (shareable):
  *   ?city=   active city (default via useCity / DEFAULT_CITY)
  *   ?q=      free-text search query (when present, search results win)
- *   ?mode=   browse | map (default browse)
+ *   ?mode=   browse | map (default browse); "dishes" is Browse with the
+ *            search box focused, used by the home page's "Search by dish"
  *   plus preset/accolade/cuisine params, preserved so Browse deep-links
  *   (/discover?accolade=michelin_star) keep working.
  *
@@ -28,7 +29,7 @@
  * useDiscoverResults — the shell passes only { city } / { query, city }.
  */
 
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { LayoutGrid, Map as MapIcon, Search, X } from 'lucide-react'
 import DiscoverBrowse from '@/components/discover/DiscoverBrowse'
@@ -144,6 +145,12 @@ function DiscoverShellContent() {
     patchParams({ q: null })
   }, [patchParams])
 
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const startInSearch = searchParams.get('mode') === 'dishes'
+  useEffect(() => {
+    if (startInSearch) searchInputRef.current?.focus()
+  }, [startInSearch])
+
   const searching = query.trim().length > 0
 
   return (
@@ -187,6 +194,7 @@ function DiscoverShellContent() {
             style={{ color: 'var(--color-text-secondary)' }}
           />
           <input
+            ref={searchInputRef}
             type="search"
             inputMode="search"
             enterKeyHint="search"

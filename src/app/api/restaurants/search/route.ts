@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { searchDishes } from '@/lib/dishSearch'
 import { searchPlaces } from '@/lib/google/places'
 import type { Restaurant } from '@/types/database'
 
@@ -42,7 +43,7 @@ export async function GET(request: NextRequest) {
     const pattern = `%${q}%`
     const cityPattern = city ? `%${city}%` : null
 
-    const [nameRes, cuisineRes, neighborhoodRes, dishRes] = await Promise.all([
+    const [nameRes, cuisineRes, neighborhoodRes, dishHits] = await Promise.all([
       // 1. Restaurants by name.
       (() => {
         let q1 = supabase.from('restaurants').select('*').ilike('name', pattern).limit(25)
@@ -66,13 +67,11 @@ export async function GET(request: NextRequest) {
         if (cityPattern) q3 = q3.ilike('city', cityPattern)
         return q3
       })(),
-      // 4. Dishes (D5) — ranked top dishes by display_name.
-      supabase
-        .from('restaurant_top_dishes')
-        .select('display_name, restaurant_id, score')
-        .ilike('display_name', pattern)
-        .order('score', { ascending: false, nullsFirst: false })
-        .limit(6),
+      // 4. Dishes — same search as /discover, best dish per restaurant.
+      searchDishes(supabase, { query: q, cities: city ? [city] : [], limit: 6 }).catch((e) => {
+        console.error('search: dish query error:', e)
+        return []
+      }),
     ])
 
     // Per-query error guards: log and treat a failed sub-query as empty
@@ -80,7 +79,6 @@ export async function GET(request: NextRequest) {
     if (nameRes.error) console.error('search: name query error:', nameRes.error)
     if (cuisineRes.error) console.error('search: cuisine query error:', cuisineRes.error)
     if (neighborhoodRes.error) console.error('search: neighborhood query error:', neighborhoodRes.error)
-    if (dishRes.error) console.error('search: dish query error:', dishRes.error)
 
     // De-dupe restaurants by id, name matches first.
     const localMap = new Map<string, Restaurant>()
@@ -110,34 +108,11 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.count - a.count)
       .slice(0, 6)
 
-    // Resolve restaurant names for the dish hits (top_dishes has no FK
-    // embed relationship in the generated types, so look names up by id).
-    const dishRows = (dishRes.data ?? []) as Array<{
-      display_name: string
-      restaurant_id: string
-    }>
-    let dishes: { dish_name: string; restaurant_id: string; restaurant_name: string }[] = []
-    if (dishRows.length > 0) {
-      const dishRestaurantIds = Array.from(new Set(dishRows.map((d) => d.restaurant_id)))
-      const nameLookupRes = await supabase
-        .from('restaurants')
-        .select('id, name')
-        .in('id', dishRestaurantIds)
-      if (nameLookupRes.error) {
-        console.error('search: dish restaurant-name lookup error:', nameLookupRes.error)
-      }
-      const idToName = new Map<string, string>()
-      for (const r of (nameLookupRes.data ?? []) as Array<{ id: string; name: string }>) {
-        idToName.set(r.id, r.name)
-      }
-      dishes = dishRows.map((d) => ({
-        // Response key stays `dish_name` for client back-compat; the DB
-        // column is `display_name`.
-        dish_name: d.display_name,
-        restaurant_id: d.restaurant_id,
-        restaurant_name: idToName.get(d.restaurant_id) ?? '',
-      }))
-    }
+    const dishes = dishHits.map((d) => ({
+      dish_name: d.dish_name,
+      restaurant_id: d.restaurant.id,
+      restaurant_name: d.restaurant.name,
+    }))
 
     // Google Places is billed per call, so only authenticated users get
     // the external search. Everyone else sees the local catalog.

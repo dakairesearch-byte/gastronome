@@ -1,24 +1,17 @@
 'use client'
 
 /**
- * useDiscoverResults — the SINGLE data engine behind /discover.
+ * useDiscoverResults — the single data engine behind /discover.
  *
- * Wave-2 DISCOVER MERGE extraction: the restaurant query, dish query, and
- * neighborhood facet that previously lived inline in src/app/search/page.tsx
- * are ported here verbatim so the new /discover assembler (and its
- * List/Map/Grid views) can share one filtered result set instead of the two
- * parallel implementations Explore + Search used to maintain.
- *
- * The logic is a faithful 1:1 extraction — case-insensitive city/neighborhood
- * ilike clauses, the Michelin stars ∪ Bib Gourmand union follow-up, every
- * rating/review/accolade predicate, RESULT_CAP, the client-side
- * gastronome-score sort, and the restaurant_top_dishes → highlighted_dishes
- * dish path (one collapsed row per restaurant, tier + mentions). Behavior is
- * preserved; nothing about the query semantics changes.
+ * Owns the restaurant query, the neighborhood facet, and the client-side
+ * Gastronome Score sort. Dish hits come from the shared searchDishes(), which
+ * the autocomplete route uses too, so both surfaces always agree.
  */
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { searchDishes, type DishHit, type DishRestaurant } from '@/lib/dishSearch'
+import { containsAny, ilikeAny } from '@/lib/postgrest'
 import { gastronomeScore } from '@/lib/score'
 import type { Restaurant } from '@/types/database'
 import type { SearchFilters } from '@/components/search/SearchFiltersSidebar'
@@ -36,23 +29,6 @@ import type { SearchFilters } from '@/components/search/SearchFiltersSidebar'
  *  - 'name'       — name A→Z.
  */
 export type SortKey = 'gastronome' | 'google' | 'count' | 'name'
-
-/**
- * One dish hit, collapsed to the strongest matching dish per restaurant.
- * Ported from the inline DishHit interface in search/page.tsx.
- */
-export interface DishHit {
-  dish_name: string
-  /** Cross-source mention total backing the dish (total_mentions). */
-  mention_count: number
-  /** Quality tier from restaurant_top_dishes (e.g. "must_order"); null for
-   *  the noisier highlighted-dishes fallback. */
-  tier: string | null
-  /** True when this hit is the restaurant's single strongest matching dish
-   *  (top_dishes path). Drives the "Top dish" signal. */
-  isTopDish: boolean
-  restaurant: Restaurant
-}
 
 export interface DiscoverResultsArgs {
   filters: SearchFilters
@@ -80,34 +56,15 @@ export interface DiscoverResults {
 // scroll. Raising this is a query-cost decision, not a UI tweak.
 export const RESULT_CAP = 40
 
+/** Dish hits shown per search, one per restaurant. */
+const DISH_CAP = 24
+
 /* ------------------------------------------------------------------ */
-/*  Query-building helpers (ported verbatim from search/page.tsx)      */
+/*  Query-building helpers                                             */
 /* ------------------------------------------------------------------ */
 
-/**
- * Build a case-insensitive PostgREST `.or()` clause matching `city` against
- * any of the selected city names (whole-value `ilike`, no wildcards). Used
- * so restaurants.city values with casing/typo drift ('new york') still
- * match a 'New York' facet selection.
- */
-function cityIlikeClause(cities: string[]): string {
-  return cities
-    .map((c) => `city.ilike.${c.replace(/[%_\\]/g, '')}`)
-    .join(',')
-}
-
-/**
- * Whole-value, case-insensitive `.or()` clause matching `neighborhood`
- * against any selected neighborhood name. Same rationale as
- * cityIlikeClause: restaurants.neighborhood has casing drift, so an exact
- * `.in()` would silently drop rows. Wildcards are stripped so the value is
- * matched whole (no user-controlled `%`/`_`).
- */
-function neighborhoodIlikeClause(neighborhoods: string[]): string {
-  return neighborhoods
-    .map((n) => `neighborhood.ilike.${n.replace(/[%_\\]/g, '')}`)
-    .join(',')
-}
+/** Free text matches a restaurant's name, cuisine, city, or neighborhood. */
+const SEARCH_COLUMNS = ['name', 'cuisine', 'city', 'neighborhood']
 
 /**
  * Minimal structural type for the PostgREST builder methods we need to apply
@@ -169,14 +126,9 @@ function sortRestaurants(rows: Restaurant[], sort: SortKey): Restaurant[] {
   return sorted
 }
 
-/**
- * Check whether a restaurant passes the active filter set. Used for
- * post-filtering dish results (we can't push every predicate through the
- * joined select in a single query).
- */
-function matchesFilters(r: Restaurant, f: SearchFilters): boolean {
-  if (f.cities.length && !f.cities.some((c) => c.toLowerCase() === r.city?.toLowerCase()))
-    return false
+/** Whether a dish's restaurant passes the active filters. City is not checked
+ *  here: searchDishes() applies it in the query, before the row cap. */
+function matchesFilters(r: DishRestaurant, f: SearchFilters): boolean {
   if (
     f.neighborhoods.length &&
     !f.neighborhoods.some((n) => n.toLowerCase() === r.neighborhood?.toLowerCase())
@@ -249,7 +201,7 @@ export default function useDiscoverResults(
         .not('neighborhood', 'is', null)
         .limit(2000)
       if (cities.length) {
-        nq = nq.or(cityIlikeClause(cities))
+        nq = nq.or(ilikeAny('city', cities))
       }
       const { data } = await nq
       if (cancelled) return
@@ -286,10 +238,7 @@ export default function useDiscoverResults(
           let rq = supabase.from('restaurants').select('*')
 
           if (query.trim()) {
-            const sanitized = query.replace(/[%_\\]/g, '')
-            rq = rq.or(
-              `name.ilike.%${sanitized}%,cuisine.ilike.%${sanitized}%,city.ilike.%${sanitized}%,neighborhood.ilike.%${sanitized}%`
-            )
+            rq = rq.or(containsAny(SEARCH_COLUMNS, query.trim()))
           }
           if (filters.cities.length) {
             // Case-insensitive city match. `.in('city', …)` is an exact,
@@ -299,12 +248,12 @@ export default function useDiscoverResults(
             // per-city `ilike` clauses (no % wildcards = whole-value match,
             // just case-insensitive) to align with the dish post-filter
             // which lowercases both sides.
-            rq = rq.or(cityIlikeClause(filters.cities))
+            rq = rq.or(ilikeAny('city', filters.cities))
           }
           if (filters.neighborhoods.length) {
             // Same whole-value, case-insensitive match as city — neighborhood
             // has the same casing drift on restaurants.neighborhood.
-            rq = rq.or(neighborhoodIlikeClause(filters.neighborhoods))
+            rq = rq.or(ilikeAny('neighborhood', filters.neighborhoods))
           }
           if (filters.cuisines.length) {
             rq = rq.in('cuisine', filters.cuisines)
@@ -356,14 +305,11 @@ export default function useDiscoverResults(
               .select('*')
               .eq('michelin_designation', 'bib_gourmand')
             if (query.trim()) {
-              const sanitized = query.replace(/[%_\\]/g, '')
-              bq = bq.or(
-                `name.ilike.%${sanitized}%,cuisine.ilike.%${sanitized}%,city.ilike.%${sanitized}%,neighborhood.ilike.%${sanitized}%`
-              )
+              bq = bq.or(containsAny(SEARCH_COLUMNS, query.trim()))
             }
-            if (filters.cities.length) bq = bq.or(cityIlikeClause(filters.cities))
+            if (filters.cities.length) bq = bq.or(ilikeAny('city', filters.cities))
             if (filters.neighborhoods.length)
-              bq = bq.or(neighborhoodIlikeClause(filters.neighborhoods))
+              bq = bq.or(ilikeAny('neighborhood', filters.neighborhoods))
             if (filters.cuisines.length) bq = bq.in('cuisine', filters.cuisines)
             if (filters.googleMinRating > 0)
               bq = bq.gte('google_rating', filters.googleMinRating)
@@ -397,118 +343,17 @@ export default function useDiscoverResults(
         setRestaurants(restaurantData)
 
         /* -------------------- dish query -------------------- */
-        // Primary source is restaurant_top_dishes (ranked, scored, with
-        // cross-source mention totals) — far cleaner than the noisier
-        // restaurant_highlighted_dishes, which we keep only as a no-hit
-        // fallback. We collapse to ONE row per restaurant (its strongest
-        // matching dish) so a single spot doesn't flood the list with every
-        // dish whose name happens to contain the term.
         let dishResults: DishHit[] = []
-        if (wantDishes && (query.trim() || filters.mode === 'dishes')) {
-          const sanitized = query.replace(/[%_\\]/g, '')
-
-          // ilike BEFORE limit so the cap selects from matching dishes, not a
-          // top-40 prefix that's then filtered down to nothing.
-          // NOTE: the live column is display_name (dish_name does not exist on
-          // restaurant_top_dishes) — selecting dish_name 42703s and silently
-          // dropped this whole branch to the fallback.
-          let tdq = supabase
-            .from('restaurant_top_dishes')
-            .select(
-              'display_name, score, tier, total_mentions, restaurant:restaurants(*)'
-            )
-            .order('score', { ascending: false, nullsFirst: false })
-            .limit(60)
-          if (sanitized.trim()) {
-            tdq = tdq.ilike('display_name', `%${sanitized}%`)
-          }
-          const { data: topRows, error: topErr } = await tdq
-
-          const collapse = (
-            rows: Array<{
-              dish_name: string
-              mention_count: number
-              tier: string | null
-              isTopDish: boolean
-              restaurant: Restaurant
-            }>
-          ): DishHit[] => {
-            // First matching row per restaurant wins. Rows arrive score-desc
-            // (top_dishes) / mention-desc (fallback), so the first kept row is
-            // the restaurant's strongest matching dish.
-            const seen = new Set<string>()
-            const out: DishHit[] = []
-            for (const d of rows) {
-              if (!matchesFilters(d.restaurant, filters)) continue
-              if (seen.has(d.restaurant.id)) continue
-              seen.add(d.restaurant.id)
-              out.push(d)
-            }
-            return out
-          }
-
-          if (!topErr && topRows && topRows.length > 0) {
-            const raw = (topRows as unknown as Array<{
-              display_name: string
-              score: number | null
-              tier: string | null
-              total_mentions: number | null
-              restaurant: Restaurant | null
-            }>)
-              .filter(
-                (
-                  d
-                ): d is {
-                  display_name: string
-                  score: number | null
-                  tier: string | null
-                  total_mentions: number | null
-                  restaurant: Restaurant
-                } => !!d.restaurant
-              )
-              .map((d) => ({
-                dish_name: d.display_name,
-                mention_count: d.total_mentions ?? 0,
-                tier: d.tier,
-                isTopDish: true,
-                restaurant: d.restaurant,
-              }))
-            dishResults = collapse(raw).slice(0, 12)
-          } else {
-            // Fallback: highlighted_dishes (no tier/score, mention-ranked).
-            let dq = supabase
-              .from('restaurant_highlighted_dishes')
-              .select('dish_name, mention_count, restaurant:restaurants(*)')
-              .order('mention_count', { ascending: false })
-              .limit(60)
-            if (sanitized.trim()) {
-              dq = dq.ilike('dish_name', `%${sanitized}%`)
-            }
-            const { data: dishRows, error: dishErr } = await dq
-            if (!dishErr && dishRows) {
-              const raw = (dishRows as unknown as Array<{
-                dish_name: string
-                mention_count: number | null
-                restaurant: Restaurant | null
-              }>)
-                .filter(
-                  (
-                    d
-                  ): d is {
-                    dish_name: string
-                    mention_count: number | null
-                    restaurant: Restaurant
-                  } => !!d.restaurant
-                )
-                .map((d) => ({
-                  dish_name: d.dish_name,
-                  mention_count: d.mention_count ?? 0,
-                  tier: null,
-                  isTopDish: false,
-                  restaurant: d.restaurant,
-                }))
-              dishResults = collapse(raw).slice(0, 12)
-            }
+        if (wantDishes && query.trim()) {
+          try {
+            dishResults = await searchDishes(supabase, {
+              query,
+              cities: filters.cities,
+              limit: DISH_CAP,
+              accept: (r) => matchesFilters(r, filters),
+            })
+          } catch (e) {
+            console.error(e)
           }
         }
         if (cancelled) return

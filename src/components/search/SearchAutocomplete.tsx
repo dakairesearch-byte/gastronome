@@ -58,6 +58,14 @@ const DEBOUNCE_MS = 200
 const MIN_CHARS = 2
 const MAX_SUGGESTIONS = 8
 
+/** /discover search URL. Always carries the city: without it /discover falls
+ *  back to its default city and searches the wrong place. */
+function discoverHref(q: string, city?: string): string {
+  const params = new URLSearchParams({ q })
+  if (city) params.set('city', city)
+  return `/discover?${params.toString()}`
+}
+
 /**
  * Live restaurant autocomplete.
  *
@@ -169,7 +177,7 @@ export default function SearchAutocomplete({
       return
     }
     recordSearch(trimmed)
-    router.push(`/discover?q=${encodeURIComponent(trimmed)}`)
+    router.push(discoverHref(trimmed, city))
   }
 
   const go = (s: Suggestion) => {
@@ -183,19 +191,14 @@ export default function SearchAutocomplete({
     recordSearch(n.neighborhood)
     setOpen(false)
     setQuery('')
-    // Canonical neighborhood filter param is `nbhd` (filterState round-trips it
-    // + the /discover page shows a "Restaurants in {Neighborhood}" header for a
-    // single-nbhd facet). Must match — `?neighborhood=` is NOT read.
-    router.push(`/discover?nbhd=${encodeURIComponent(n.neighborhood)}`)
+    router.push(discoverHref(n.neighborhood, n.city || city))
   }
 
   const goDish = (d: DishHit) => {
     recordSearch(d.dish_name)
     setOpen(false)
     setQuery('')
-    router.push(
-      `/discover?q=${encodeURIComponent(d.dish_name)}&mode=dishes`
-    )
+    router.push(`/restaurants/${d.restaurant_id}`)
   }
 
   // Flatten every group into one ordered list so keyboard traversal and
@@ -480,9 +483,7 @@ export default function SearchAutocomplete({
                         const n = item.data
                         return (
                           <Link
-                            href={`/discover?nbhd=${encodeURIComponent(
-                              n.neighborhood
-                            )}`}
+                            href={discoverHref(n.neighborhood, n.city || city)}
                             role="option"
                             aria-selected={active}
                             onMouseEnter={() => setActiveIndex(i)}
@@ -537,9 +538,7 @@ export default function SearchAutocomplete({
                         const d = item.data
                         return (
                           <Link
-                            href={`/discover?q=${encodeURIComponent(
-                              d.dish_name
-                            )}&mode=dishes`}
+                            href={`/restaurants/${d.restaurant_id}`}
                             role="option"
                             aria-selected={active}
                             onMouseEnter={() => setActiveIndex(i)}

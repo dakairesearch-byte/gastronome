@@ -86,6 +86,11 @@ const EDITORIAL_PICKS = [
   },
 ]
 
+/** /discover falls back to New York when a link carries no city. */
+function withCity(href: string, city: string): string {
+  return `${href}&city=${encodeURIComponent(city)}`
+}
+
 /**
  * Resolve the city to show on the home page.
  *
@@ -386,7 +391,7 @@ export default async function HomePage() {
           </div>
           <div className="max-w-2xl mt-4 flex flex-wrap items-center gap-2">
             <Link
-              href="/discover?mode=dishes"
+              href={withCity('/discover?mode=dishes', city)}
               className="inline-flex items-center text-xs font-medium px-3 py-1.5 rounded-full transition-colors"
               style={{
                 fontFamily: 'var(--font-body)',
@@ -397,13 +402,13 @@ export default async function HomePage() {
               Search by dish
             </Link>
             {[
-              { label: 'Omakase', q: 'Omakase' },
-              { label: 'Birria tacos', q: 'Birria tacos' },
-              { label: 'West Village', q: 'West Village' },
+              { label: 'Omakase', q: 'Omakase', city },
+              { label: 'Birria tacos', q: 'Birria tacos', city },
+              { label: 'West Village', q: 'West Village', city: 'New York' },
             ].map((chip) => (
               <Link
                 key={chip.label}
-                href={`/discover?q=${encodeURIComponent(chip.q)}`}
+                href={withCity(`/discover?q=${encodeURIComponent(chip.q)}`, chip.city)}
                 className="inline-flex items-center text-xs px-3 py-1.5 rounded-full transition-colors hover:shadow-sm"
                 style={{
                   fontFamily: 'var(--font-body)',
@@ -475,7 +480,7 @@ export default async function HomePage() {
             <SectionHeader>; return null when empty so no orphan heading floats. */}
         <div className="grid lg:grid-cols-2 gap-12 mb-16">
           <section>
-            <RecentSearches />
+            <RecentSearches city={city} />
           </section>
           <section>
             <FavoritesSection />
@@ -493,7 +498,7 @@ export default async function HomePage() {
               {editorialPicks.map((c) => (
                 <Link
                   key={c.id}
-                  href={c.href}
+                  href={withCity(c.href, city)}
                   className="overflow-hidden cursor-pointer transition-shadow group block"
                   style={{
                     backgroundColor: 'var(--color-surface)',

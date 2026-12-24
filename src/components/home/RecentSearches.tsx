@@ -82,7 +82,7 @@ function getServerSnapshot(): RecentSearch[] {
   return EMPTY
 }
 
-export default function RecentSearches() {
+export default function RecentSearches({ city }: { city: string }) {
   const searches = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
 
   const remove = (idx: number) => {
@@ -110,7 +110,7 @@ export default function RecentSearches() {
           }}
         >
           <Link
-            href={`/discover?q=${encodeURIComponent(s.query)}`}
+            href={`/discover?q=${encodeURIComponent(s.query)}&city=${encodeURIComponent(city)}`}
             className="block pr-8"
           >
             <p
