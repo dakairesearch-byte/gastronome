@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
+import { CITY_COOKIE, DEFAULT_CITY } from '@/lib/city'
 import { createClient } from '@/lib/supabase/client'
 
 /**
@@ -9,17 +10,16 @@ import { createClient } from '@/lib/supabase/client'
  *
  * Resolution order for the active city:
  *   1. `?city=` URL param if present (the canonical, shareable source)
- *   2. localStorage key `gastro_city` (sticky across visits)
+ *   2. the `gastro_city` cookie (sticky across visits, and readable by the
+ *      server, so Home and Discover open on the same city)
  *   3. `DEFAULT_CITY` ("New York")
  *
- * The setter persists to localStorage and navigates to the canonical
+ * The setter saves the cookie and navigates to the canonical
  * city-filtered browse surface (`/discover?city=<name>`) so every surface
  * stays in sync off the URL. We intentionally key off the URL first: a
  * shared `/discover?city=Chicago` link should win over a stale local
  * preference.
  */
-const CITY_STORAGE_KEY = 'gastro_city'
-export const DEFAULT_CITY = 'New York'
 
 export interface UseCity {
   /** The resolved active city name. */
@@ -36,10 +36,11 @@ export interface UseCity {
  *   component already has the list). Otherwise we fetch from `cities`.
  */
 function readStoredCity(): string | null {
+  const pair = document.cookie.split('; ').find((c) => c.startsWith(`${CITY_COOKIE}=`))
   try {
-    return window.localStorage.getItem(CITY_STORAGE_KEY)?.trim() || null
+    return pair ? decodeURIComponent(pair.slice(CITY_COOKIE.length + 1)).trim() || null : null
   } catch {
-    return null
+    return null // not a value we wrote
   }
 }
 function readUrlCity(): string | null {
@@ -54,7 +55,7 @@ export function useCity(initialCities?: string[]): UseCity {
   const router = useRouter()
 
   // useSyncExternalStore renders the default city on the server and during
-  // hydration, then the visitor's own city. Reading storage in a useState
+  // hydration, then the visitor's own city. Reading it in a useState
   // initializer instead made the two renders disagree and React threw the
   // server HTML away. We avoid useSearchParams() because this hook runs in the
   // root-layout <Navigation>, where it would force a client-only bailout.
@@ -87,11 +88,7 @@ export function useCity(initialCities?: string[]): UseCity {
     (next: string) => {
       const trimmed = next.trim()
       if (!trimmed) return
-      try {
-        window.localStorage.setItem(CITY_STORAGE_KEY, trimmed)
-      } catch {
-        /* storage blocked; the URL still carries the city */
-      }
+      document.cookie = `${CITY_COOKIE}=${encodeURIComponent(trimmed)}; path=/; max-age=31536000; samesite=lax`
       setPicked(trimmed)
       router.push(`/discover?city=${encodeURIComponent(trimmed)}`)
     },

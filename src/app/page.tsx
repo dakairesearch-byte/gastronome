@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { getChosenCity } from '@/lib/chosenCity'
+import { DEFAULT_CITY } from '@/lib/city'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { topTrendingRestaurants } from '@/lib/ranking/trending'
 import SearchAutocomplete from '@/components/search/SearchAutocomplete'
@@ -21,15 +23,6 @@ import SectionHeader from '@/components/SectionHeader'
 import type { Restaurant } from '@/types/database'
 
 export const revalidate = 60
-
-/**
- * Default city when no user profile is available. Used for anonymous
- * visitors only — signed-in users get their `profiles.home_city`. The
- * previous hardcoded "New York" was the single most-cited issue in the
- * v2 sweep (6 specialists, P0): non-NYC users silently saw NYC
- * restaurants with no city label.
- */
-const FALLBACK_CITY = 'New York'
 
 /** Canonical collection blurb keyed by its accolade filter value */
 function canonicalByAccolade(value: string) {
@@ -94,9 +87,8 @@ function withCity(href: string, city: string): string {
 /**
  * Resolve the city to show on the home page.
  *
- * Signed-in users get their `profiles.home_city` so a Miami user sees
- * Miami restaurants on the home page. Anonymous users fall back to the
- * NYC default. Both paths surface the active city in the section label
+ * The city picked in the header wins. Otherwise signed-in users get their
+ * `profiles.home_city`, and everyone else the NYC default. All paths surface the active city in the section label
  * so the user always knows which city the suggestions are for.
  */
 async function resolveHomeCity(
@@ -108,20 +100,23 @@ async function resolveHomeCity(
   favoriteCuisines: string[]
 }> {
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { city: FALLBACK_CITY, source: 'fallback', userId: null, favoriteCuisines: [] }
+  const chosenCity = await getChosenCity()
+  if (!user) {
+    return { city: chosenCity ?? DEFAULT_CITY, source: 'fallback', userId: null, favoriteCuisines: [] }
+  }
   const { data: profile } = await supabase
     .from('profiles')
     .select('home_city, favorite_cuisines')
     .eq('id', user.id)
     .maybeSingle()
-  const homeCity = profile?.home_city
+  const homeCity = chosenCity ?? profile?.home_city
   const rawCuisines = profile?.favorite_cuisines
   const favoriteCuisines = Array.isArray(rawCuisines)
     ? rawCuisines.filter((c): c is string => typeof c === 'string')
     : []
   return homeCity
     ? { city: homeCity, source: 'profile', userId: user.id, favoriteCuisines }
-    : { city: FALLBACK_CITY, source: 'fallback', userId: user.id, favoriteCuisines }
+    : { city: DEFAULT_CITY, source: 'fallback', userId: user.id, favoriteCuisines }
 }
 
 /**
