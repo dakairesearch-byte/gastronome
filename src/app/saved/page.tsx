@@ -4,27 +4,27 @@ import { useEffect, useState } from 'react'
 import { Bookmark } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useFavorites, useCollections } from '@/lib/collections'
+import { useAuthUser } from '@/lib/hooks/useAuthUser'
 import RestaurantCard from '@/components/RestaurantCard'
 import EmptyState from '@/components/EmptyState'
+import ListHeading from '@/components/lists/ListHeading'
+import NewListForm from '@/components/lists/NewListForm'
 import { RestaurantCardCompactSkeleton } from '@/components/LoadingSkeleton'
 import HitListSection from '@/components/hitlist/HitListSection'
 import type { Restaurant } from '@/types/database'
 
 /**
- * /saved — the Saved/Bookmarks destination (UI Wave 7).
+ * /saved — everything the visitor has saved, and their named lists.
  *
- * Works fully for ANONYMOUS users: favorites and named collections live
- * in localStorage via `src/lib/collections.ts`. We subscribe to the
+ * Saving needs an account; `src/lib/collections.ts` keeps a local copy in
+ * step with the server. We subscribe to the
  * store with `useFavorites` / `useCollections` (SSR-safe
  * useSyncExternalStore wrappers that report empty on the server and the
  * first client render, then hydrate without a flash), gather every
  * restaurant id referenced across favorites + collections, fetch those
  * rows once from Supabase client-side, and render them through the
- * canonical RestaurantCard (compact). Collections render as their own
- * sections beneath the flat favorites grid.
- *
- * Because the source of truth is client-side localStorage, all data
- * loading happens in a useEffect — never server-side.
+ * canonical RestaurantCard (compact). Named lists render as their own
+ * sections beneath, including empty ones, so a new list is never lost.
  */
 
 const GRID =
@@ -33,6 +33,7 @@ const GRID =
 export default function SavedPage() {
   const favorites = useFavorites()
   const collections = useCollections()
+  const user = useAuthUser()
 
   const [byId, setById] = useState<Map<string, Restaurant>>(new Map())
   const [loading, setLoading] = useState(true)
@@ -96,12 +97,7 @@ export default function SavedPage() {
   }
 
   const favoriteRestaurants = resolve(favorites)
-  const nonEmptyCollections = collections
-    .map((c) => ({ collection: c, restaurants: resolve(c.restaurantIds) }))
-    .filter((entry) => entry.restaurants.length > 0)
-
-  const hasAnything =
-    favoriteRestaurants.length > 0 || nonEmptyCollections.length > 0
+  const hasAnything = favoriteRestaurants.length > 0 || collections.length > 0
 
   // div, not <main> — the root layout already wraps every page in
   // <main id="main-content">, and nested <main> landmarks are invalid
@@ -112,7 +108,8 @@ export default function SavedPage() {
       style={{ backgroundColor: 'var(--color-background)' }}
     >
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-        <header className="mb-8">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
           <h1
             className="text-3xl font-bold"
             style={{
@@ -126,8 +123,10 @@ export default function SavedPage() {
             className="mt-2 text-sm max-w-xl"
             style={{ color: 'var(--color-text-secondary)' }}
           >
-            Your bookmarked restaurants and lists, kept on this device.
+            Your saved restaurants and lists, on every device you sign in to.
           </p>
+          </div>
+          {user && <NewListForm />}
         </header>
 
         {loading ? (
@@ -140,9 +139,13 @@ export default function SavedPage() {
           <EmptyState
             icon={Bookmark}
             title="Nothing saved yet"
-            description="Bookmark restaurants as you browse and they'll show up here, ready whenever you are."
-            ctaText="Explore restaurants"
-            ctaHref="/explore"
+            description={
+              user
+                ? 'Tap the bookmark on any restaurant and it will show up here.'
+                : 'Sign in, then tap the bookmark on any restaurant to save it here.'
+            }
+            ctaText="Find restaurants"
+            ctaHref="/discover"
           />
         ) : (
           <div className="space-y-12">
@@ -150,36 +153,26 @@ export default function SavedPage() {
               <HitListSection restaurants={favoriteRestaurants} />
             )}
 
-            {nonEmptyCollections.map(({ collection, restaurants }) => (
-              <section
-                key={collection.id}
-                aria-labelledby={`collection-${collection.id}-heading`}
-              >
-                <h2
-                  id={`collection-${collection.id}-heading`}
-                  className="text-lg font-semibold mb-4"
-                  style={{
-                    color: 'var(--color-text)',
-                    fontFamily: 'var(--font-heading)',
-                  }}
-                >
-                  {collection.name}
-                  <span
-                    className="ml-2 text-sm font-normal"
-                    style={{ color: 'var(--color-text-secondary)' }}
+            {collections.map((list) => (
+              <section key={list.id} aria-label={list.name}>
+                <ListHeading list={list} />
+                {list.restaurantIds.length === 0 ? (
+                  <p
+                    className="p-4 text-sm rounded-md"
+                    style={{
+                      color: 'var(--color-text-secondary)',
+                      border: '1px dashed var(--color-border)',
+                    }}
                   >
-                    {restaurants.length}
-                  </span>
-                </h2>
-                <div className={GRID}>
-                  {restaurants.map((r) => (
-                    <RestaurantCard
-                      key={r.id}
-                      restaurant={r}
-                      variant="compact"
-                    />
-                  ))}
-                </div>
+                    Nothing here yet. Use the arrow next to any bookmark to add a restaurant.
+                  </p>
+                ) : (
+                  <div className={GRID}>
+                    {resolve(list.restaurantIds).map((r) => (
+                      <RestaurantCard key={r.id} restaurant={r} variant="compact" />
+                    ))}
+                  </div>
+                )}
               </section>
             ))}
           </div>

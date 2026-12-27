@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { MapPin } from 'lucide-react'
 import BeenButton from './BeenButton'
 import type { ChecklistRestaurant } from '@/lib/checklists'
@@ -16,8 +17,9 @@ export default function ChecklistRow({
   initialTried,
 }: ChecklistRowProps) {
   const [tried, setTried] = useState(initialTried)
+  const router = useRouter()
 
-  const where = [restaurant.neighborhood, restaurant.city]
+  const where = [...new Set([restaurant.neighborhood, restaurant.city])]
     .filter(Boolean)
     .join(', ')
 
@@ -30,7 +32,10 @@ export default function ChecklistRow({
       <BeenButton
         restaurantId={restaurant.id}
         initialTried={tried}
-        onToggle={setTried}
+        onToggle={(next) => {
+          setTried(next)
+          router.refresh() // the page header counts the ticks
+        }}
       />
 
       {/* Restaurant info */}
@@ -44,7 +49,7 @@ export default function ChecklistRow({
             style={{
               fontFamily: 'var(--font-body)',
               color: tried ? 'var(--color-text-secondary)' : 'var(--color-text)',
-              textDecoration: tried ? 'line-through' : 'none',
+              textDecorationLine: tried ? 'line-through' : undefined,
               textDecorationColor: 'var(--color-text-secondary)',
             }}
           >

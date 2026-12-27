@@ -7,11 +7,9 @@ import {
   AlertCircle,
   Bookmark,
   Check,
-  FolderPlus,
   History,
   Loader2,
   LogOut,
-  Pencil,
   Star,
   Trash2,
   UserCircle,
@@ -22,12 +20,12 @@ import { displayCuisine, getRestaurantPhotoUrl } from '@/lib/restaurant'
 import { formatRating } from '@/lib/format'
 import type { City, Profile, Restaurant } from '@/types/database'
 import {
-  createCollection,
-  deleteCollection,
-  renameCollection,
   useCollections,
   useFavorites,
+  type Collection,
 } from '@/lib/collections'
+import ListHeading from '@/components/lists/ListHeading'
+import NewListForm from '@/components/lists/NewListForm'
 import {
   clearRecentSearches,
   getRecentSearchesCount,
@@ -41,8 +39,8 @@ import { openSignInModal } from '@/components/auth/SignInModalHost'
  *
  * Per product direction (2026-04-19), the profile page should ONLY ever
  * show two things:
- *   1. Collections — the restaurants the user has saved, grouped into
- *      Favorites + any named collections they've created.
+ *   1. Lists — the restaurants the user has saved, and any lists
+ *      they've created.
  *   2. Settings   — account settings (display name, email, username,
  *      home city, creative mode, sign out).
  *
@@ -127,7 +125,7 @@ export default function ProfilePage() {
         <EmptyState
           icon={UserCircle}
           title="Sign in to see your profile"
-          description="Save restaurants, create collections, and set your home city so your homepage shows the right spots."
+          description="Save restaurants, make lists, and set your home city so your homepage shows the right spots."
           ctaText="Sign in"
           onCtaClick={() => openSignInModal({ mode: 'signin', redirectTo: '/profile' })}
           secondaryCtaText="Create an account"
@@ -193,7 +191,7 @@ export default function ProfilePage() {
           <TabButton
             active={tab === 'collections'}
             onClick={() => setTab('collections')}
-            label="Collections"
+            label="Lists"
           />
           <TabButton
             active={tab === 'settings'}
@@ -261,8 +259,6 @@ function CollectionsPanel() {
   const [restaurantsById, setRestaurantsById] = useState<Record<string, Restaurant>>(
     {}
   )
-  const [newName, setNewName] = useState('')
-  const [adding, setAdding] = useState(false)
 
   // Every id referenced anywhere in favorites + any collection — fetch
   // once and cache by id so the render loop stays O(1) per lookup.
@@ -292,18 +288,6 @@ function CollectionsPanel() {
     }
   }, [allIds, supabase])
 
-  const handleCreate = () => {
-    const trimmed = newName.trim()
-    if (!trimmed) return
-    try {
-      createCollection(trimmed)
-      setNewName('')
-      setAdding(false)
-    } catch {
-      // createCollection throws only on empty; we already guard above.
-    }
-  }
-
   const isEmpty = favorites.length === 0 && collections.length === 0
 
   if (isEmpty) {
@@ -328,7 +312,7 @@ function CollectionsPanel() {
             fontWeight: 400,
           }}
         >
-          No collections yet
+          Nothing saved yet
         </h2>
         <p
           className="text-sm mb-6 max-w-sm mx-auto"
@@ -338,11 +322,10 @@ function CollectionsPanel() {
             fontWeight: 300,
           }}
         >
-          Tap the bookmark icon on any restaurant to save it to your favorites.
-          Group picks into custom collections any time.
+          Tap the bookmark on any restaurant to save it here.
         </p>
         <Link
-          href="/explore"
+          href="/discover"
           className="inline-block px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
           style={{
             backgroundColor: 'var(--color-primary)',
@@ -359,10 +342,6 @@ function CollectionsPanel() {
 
   return (
     <div className="space-y-8">
-      {/* Add collection control — flex-wrap so the inline "new collection"
-          input + Add/Cancel group wraps under the list-count label on
-          ~375px screens instead of forcing horizontal page overflow (the
-          input's intrinsic width can't shrink). */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <p
           className="text-xs uppercase"
@@ -381,79 +360,14 @@ function CollectionsPanel() {
           })()}
         </p>
 
-        {adding ? (
-          <div className="flex items-center gap-2">
-            <input
-              autoFocus
-              type="text"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreate()
-                if (e.key === 'Escape') {
-                  setAdding(false)
-                  setNewName('')
-                }
-              }}
-              placeholder="e.g. Date Night"
-              style={inputStyle}
-              className="px-3 py-1.5 outline-none text-sm"
-            />
-            <button
-              type="button"
-              onClick={handleCreate}
-              disabled={!newName.trim()}
-              className="text-xs uppercase px-3 py-1.5 rounded-sm text-white disabled:opacity-50"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.12em',
-                fontWeight: 500,
-              }}
-            >
-              Add
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAdding(false)
-                setNewName('')
-              }}
-              className="text-xs"
-              style={{
-                color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="inline-flex items-center gap-1.5 text-xs uppercase px-3 py-1.5 rounded-sm transition-colors hover:bg-gray-50"
-            style={{
-              color: 'var(--color-text)',
-              border: '1px solid var(--color-border)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.12em',
-              fontWeight: 500,
-            }}
-          >
-            <FolderPlus size={13} /> New collection
-          </button>
-        )}
+        <NewListForm />
       </div>
 
       {/* Favorites always first */}
       {favorites.length > 0 && (
         <CollectionSection
-          title="Favorites"
-          subtitle={`${favorites.length} restaurant${favorites.length !== 1 ? 's' : ''}`}
           restaurantIds={favorites}
           restaurantsById={restaurantsById}
-          pinned
         />
       )}
 
@@ -461,11 +375,7 @@ function CollectionsPanel() {
       {collections.map((c) => (
         <CollectionSection
           key={c.id}
-          id={c.id}
-          title={c.name}
-          subtitle={`${c.restaurantIds.length} restaurant${
-            c.restaurantIds.length !== 1 ? 's' : ''
-          }`}
+          list={c}
           restaurantIds={c.restaurantIds}
           restaurantsById={restaurantsById}
         />
@@ -475,148 +385,31 @@ function CollectionsPanel() {
 }
 
 function CollectionSection({
-  id,
-  title,
-  subtitle,
+  list,
   restaurantIds,
   restaurantsById,
-  pinned,
 }: {
-  id?: string
-  title: string
-  subtitle: string
+  /** The named list, or nothing for saved restaurants. */
+  list?: Collection
   restaurantIds: string[]
   restaurantsById: Record<string, Restaurant>
-  pinned?: boolean
 }) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(title)
-  // Inline two-step delete confirm (replaces window.confirm so the flow
-  // stays in-app and styled with our design tokens).
-  const [confirmingDelete, setConfirmingDelete] = useState(false)
-
   const items = restaurantIds
     .map((rid) => restaurantsById[rid])
     .filter((r): r is Restaurant => !!r)
 
   return (
     <section>
-      {/* flex-wrap + min-w-0: user-typed collection names are unbounded —
-          without these, a long name plus the rename/delete (or the
-          two-step delete-confirm) controls overflows the 375px viewport
-          horizontally instead of wrapping. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
-        <div className="min-w-0">
-          {editing && id ? (
-            <input
-              autoFocus
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={() => {
-                const v = draft.trim()
-                if (v && v !== title) renameCollection(id, v)
-                setEditing(false)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
-                if (e.key === 'Escape') {
-                  setDraft(title)
-                  setEditing(false)
-                }
-              }}
-              style={inputStyle}
-              className="px-2 py-1 outline-none text-lg"
-            />
-          ) : (
-            <h3
-              className="text-lg break-words"
-              style={{
-                color: 'var(--color-text)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 500,
-              }}
-            >
-              {title}
-            </h3>
-          )}
-          <p
-            className="text-xs"
-            style={{
-              color: 'var(--color-text-secondary)',
-              fontFamily: 'var(--font-body)',
-            }}
-          >
-            {subtitle}
-          </p>
-        </div>
-
-        {id && !pinned && !editing && !confirmingDelete && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setDraft(title)
-                setEditing(true)
-              }}
-              aria-label={`Rename ${title}`}
-              className="p-1.5 rounded-sm transition-colors hover:bg-gray-50"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              <Pencil size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(true)}
-              aria-label={`Delete ${title}`}
-              className="p-1.5 rounded-sm transition-colors hover:bg-gray-50"
-              style={{ color: '#9c2a2a' }}
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        )}
-
-        {id && !pinned && confirmingDelete && (
-          <div className="flex items-center gap-2">
-            <span
-              className="text-xs"
-              style={{
-                color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
-              }}
-            >
-              Delete this collection?
-            </span>
-            <button
-              type="button"
-              onClick={() => deleteCollection(id)}
-              className="text-xs uppercase px-3 py-1.5 rounded-sm text-white"
-              style={{
-                backgroundColor: '#9c2a2a',
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.12em',
-                fontWeight: 500,
-              }}
-            >
-              Delete
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmingDelete(false)}
-              className="text-xs uppercase px-3 py-1.5 rounded-sm"
-              style={{
-                color: 'var(--color-text-secondary)',
-                border: '1px solid var(--color-border)',
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.12em',
-                fontWeight: 500,
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-      </div>
+      {list ? (
+        <ListHeading list={list} />
+      ) : (
+        <h2
+          className="text-lg font-semibold mb-3"
+          style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}
+        >
+          Saved
+        </h2>
+      )}
 
       {items.length === 0 ? (
         <p
@@ -628,7 +421,7 @@ function CollectionSection({
             border: '1px dashed var(--color-border)',
           }}
         >
-          Empty — add restaurants from any detail page.
+          Nothing here yet. Use the arrow next to any bookmark to add a restaurant.
         </p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">

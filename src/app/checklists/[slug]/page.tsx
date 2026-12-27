@@ -1,11 +1,14 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import Link from 'next/link'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import {
-  parseSlug,
+  buildSlug,
   checklistMeta,
-  type ChecklistRestaurant,
+  listTypesOf,
+  parseSlug,
+  resolvePlace,
 } from '@/lib/checklists'
+import { metroOf, townsIn } from '@/lib/metros'
 import ChecklistRow from '@/components/checklists/ChecklistRow'
 import ProgressRing from '@/components/checklists/ProgressRing'
 import SignInNudgeClient from '@/components/checklists/SignInNudgeClient'
@@ -32,20 +35,7 @@ export async function generateMetadata({
   const parsed = parseSlug(slug)
   if (!parsed) return { title: 'Checklist' }
 
-  const supabase = await createServerSupabaseClient()
-  const { data: cityRow } = await supabase
-    .from('cities')
-    .select('name')
-    .eq('slug', parsed.citySlug)
-    .single()
-
-  const city =
-    cityRow?.name ??
-    parsed.citySlug
-      .split('-')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ')
-  const meta = checklistMeta(city, parsed.type)
+  const meta = checklistMeta(resolvePlace(parsed.citySlug).metro, parsed.type)
   return {
     title: meta.title,
     description: `${meta.subtitle} Track which ones you've tried on Gastronome.`,
@@ -61,48 +51,29 @@ export default async function ChecklistDetailPage({
   const parsed = parseSlug(slug)
   if (!parsed) notFound()
 
+  const { metro, moved } = resolvePlace(parsed.citySlug)
+  if (moved) permanentRedirect(`/checklists/${buildSlug(metro, parsed.type)}`)
+
+  const meta = checklistMeta(metro, parsed.type)
   const supabase = await createServerSupabaseClient()
 
-  // --- Resolve city name from slug ---
-  const { data: cityRow } = await supabase
-    .from('cities')
-    .select('name')
-    .eq('slug', parsed.citySlug)
-    .single()
-
-  const cityName: string =
-    cityRow?.name ??
-    parsed.citySlug
-      .split('-')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ')
-
-  const meta = checklistMeta(cityName, parsed.type)
-
-  // --- Fetch restaurants for this list ---
-  const SELECT =
-    'id, name, city, neighborhood, cuisine, michelin_stars, michelin_designation, eater_38, google_rating, photo_url, google_photo_url'
-
-  let query = supabase
+  const { data: rows } = await supabase
     .from('restaurants')
-    .select(SELECT)
-    .eq('city', cityName)
+    .select(
+      'id, name, city, state, neighborhood, cuisine, michelin_stars, michelin_designation, eater_38, google_rating, photo_url, google_photo_url'
+    )
+    .in('city', townsIn(metro))
     .eq('flagged_for_removal', false)
+    .or('eater_38.is.true,michelin_stars.gt.0,michelin_designation.eq.bib_gourmand')
     .order('name', { ascending: true })
 
-  if (parsed.type === 'eater38') {
-    query = query.eq('eater_38', true)
-  } else if (parsed.type === 'michelin') {
-    query = query.gt('michelin_stars', 0)
-  } else {
-    query = query.eq('michelin_designation', 'bib_gourmand')
-  }
-
-  const { data: restaurants } = await query
-
-  if (!restaurants || restaurants.length === 0) notFound()
-
-  const restaurantList = restaurants as ChecklistRestaurant[]
+  // Some town names exist in two states, so the metro is checked per row.
+  const restaurantList = (rows ?? []).filter(
+    (r) =>
+      metroOf({ city: r.city ?? '', state: r.state }) === metro &&
+      listTypesOf(r).includes(parsed.type)
+  )
+  if (restaurantList.length === 0) notFound()
 
   // --- Auth + tried set ---
   const {

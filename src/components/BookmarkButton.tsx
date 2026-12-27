@@ -10,6 +10,7 @@ import {
   useFavorites,
 } from '@/lib/collections'
 import { createClient } from '@/lib/supabase/client'
+import AnchoredLayer from '@/components/AnchoredLayer'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import { recordPositiveEvent } from '@/lib/taste'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
@@ -36,8 +37,7 @@ interface BookmarkButtonProps {
  * lets users drop the restaurant into any named collection, or create
  * a new one inline.
  *
- * All state lives in `src/lib/collections.ts` under localStorage — no
- * auth / DB dependency yet, so bookmarks don't sync across devices.
+ * State lives in `src/lib/collections.ts`, which syncs it to the account.
  */
 export default function BookmarkButton({
   restaurantId,
@@ -54,6 +54,8 @@ export default function BookmarkButton({
   const [toast, setToast] = useState<string | null>(null)
   const [lastAction, setLastAction] = useState<'favorited' | 'unfavorited' | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const isFavorite = favorites.includes(restaurantId)
 
@@ -97,12 +99,17 @@ export default function BookmarkButton({
   useEffect(() => {
     if (!open) return
     function onDocMouseDown(e: MouseEvent) {
-      if (!rootRef.current) return
-      if (!rootRef.current.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false)
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      menuButtonRef.current?.focus()
     }
+    // The menu sits at the end of the page, so move the keyboard into it.
+    menuRef.current?.querySelector<HTMLElement>('[role="checkbox"], input')
+      ?.focus({ preventScroll: true })
     document.addEventListener('mousedown', onDocMouseDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -212,10 +219,11 @@ export default function BookmarkButton({
       </button>
 
       <button
+        ref={menuButtonRef}
         type="button"
         onClick={handleOpenCollections}
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-label="Save to a named list"
         title="Save to a named list"
         className={chevronClass}
@@ -224,9 +232,10 @@ export default function BookmarkButton({
       </button>
 
       {toast && (
+        <AnchoredLayer anchor={rootRef}>
         <div
           role="status"
-          className="absolute right-0 top-full mt-2 flex items-center gap-3 px-3 py-1.5 rounded-md shadow-lg bg-gray-900 text-white text-xs whitespace-nowrap z-50"
+          className="flex items-center gap-3 px-3 py-1.5 rounded-md shadow-lg bg-gray-900 text-white text-xs whitespace-nowrap"
         >
           <span>{toast}</span>
           {lastAction && (
@@ -240,16 +249,19 @@ export default function BookmarkButton({
             </button>
           )}
         </div>
+        </AnchoredLayer>
       )}
 
       {open && (
+        <AnchoredLayer anchor={rootRef} layerRef={menuRef}>
         <div
-          role="menu"
-          className="absolute right-0 top-full mt-2 w-72 rounded-lg shadow-xl border border-gray-200 bg-white text-gray-900 z-50 overflow-hidden"
+          role="dialog"
+          aria-label="Add to a list"
+          className="w-72 rounded-lg shadow-xl border border-gray-200 bg-white text-gray-900 overflow-hidden"
         >
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
             <p className="text-xs uppercase tracking-wider font-semibold text-gray-500">
-              Save to collection
+              Add to a list
             </p>
             <button
               type="button"
@@ -264,7 +276,7 @@ export default function BookmarkButton({
           <div className="max-h-56 overflow-y-auto">
             {collections.length === 0 ? (
               <p className="px-4 py-3 text-sm text-gray-500">
-                No collections yet. Create one below.
+                No lists yet. Name one below.
               </p>
             ) : (
               collections.map((c) => {
@@ -273,7 +285,7 @@ export default function BookmarkButton({
                   <button
                     key={c.id}
                     type="button"
-                    role="menuitemcheckbox"
+                    role="checkbox"
                     aria-checked={included}
                     onClick={() => toggleInCollection(c.id, restaurantId)}
                     className="flex items-center justify-between w-full px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors"
@@ -306,7 +318,8 @@ export default function BookmarkButton({
                   }
                 }}
                 maxLength={80}
-                placeholder="New collection…"
+                placeholder="New list…"
+                aria-label="New list name"
                 className="flex-1 px-3 py-2 border border-gray-200 text-sm outline-none focus:border-[var(--color-action)] focus:ring-1 focus:ring-[var(--color-action)]"
                 style={{ borderRadius: 'var(--r-input)' }}
               />
@@ -314,7 +327,7 @@ export default function BookmarkButton({
                 type="button"
                 onClick={handleCreateCollection}
                 disabled={!newName.trim()}
-                aria-label="Create collection"
+                aria-label="Create list"
                 className="action-cta inline-flex items-center justify-center w-9 h-9 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus size={16} />
@@ -323,6 +336,7 @@ export default function BookmarkButton({
             {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
           </div>
         </div>
+        </AnchoredLayer>
       )}
     </div>
   )

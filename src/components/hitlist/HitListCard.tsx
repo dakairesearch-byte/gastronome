@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle, MapPin } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { markBeen } from '@/lib/been'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Restaurant } from '@/types/database'
@@ -39,6 +40,7 @@ export default function HitListCard({
 }: HitListCardProps) {
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [crossing, setCrossing] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
 
@@ -70,19 +72,10 @@ export default function HitListCard({
     if (busy || crossing) return
 
     setBusy(true)
-    const supabase = createClient()
-    // Been = partial call with only p_restaurant_id (merges into existing
-    // verdict). Optional params are omitted — SQL defaults apply.
-    const { error } = await supabase.rpc('submit_verdict', {
-      p_restaurant_id: restaurant.id,
-    })
+    const problem = await markBeen(createClient(), restaurant.id)
     setBusy(false)
-
-    if (error) {
-      // RPC failed — do not animate out; surface error silently (no guilt).
-      console.error('[HitListCard] submit_verdict failed:', error)
-      return
-    }
+    setError(problem)
+    if (problem) return
 
     // Kick off the removal: notify parent immediately for the undo toast,
     // then start the CSS collapse animation.
@@ -194,6 +187,11 @@ export default function HitListCard({
             <span className="hidden sm:inline whitespace-nowrap">Been there</span>
           </button>
         </div>
+        {error && (
+          <p role="alert" className="px-4 pt-1.5 text-sm" style={{ color: '#b91c1c' }}>
+            {error}
+          </p>
+        )}
       </div>
     </div>
   )

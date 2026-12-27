@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { X, Check, ChevronRight, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { markBeen } from '@/lib/been'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import { recordPositiveEvent } from '@/lib/taste'
 import DuelPrompt from '@/components/duels/DuelPrompt'
@@ -213,13 +214,10 @@ export default function VerdictSheet({
     }
     setSubmitting(true)
     setErrorMsg(null)
-    // Been = partial call; optional params omitted (SQL defaults apply).
-    const { error } = await supabase.rpc('submit_verdict', {
-      p_restaurant_id: restaurantId,
-    })
+    const problem = await markBeen(supabase, restaurantId)
     setSubmitting(false)
-    if (error) {
-      setErrorMsg('Could not save. Please try again.')
+    if (problem) {
+      setErrorMsg(problem)
       return
     }
     onVerdictSaved?.()
