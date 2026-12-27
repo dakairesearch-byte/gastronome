@@ -1,17 +1,10 @@
--- PENDING APPROVAL: Q-013 in QUESTIONS.md. Updates about 12,000 rows.
---
 -- Fill missing restaurant_videos.posted_at from the video's own id, which
 -- both platforms build from the upload time. No scraping. Checked on
 -- 2026-12-24 against the 910 videos whose date was known: 902 agree to
 -- within a day.
 --
--- To undo, set posted_at back to null for the ids in the backup table.
-
-BEGIN;
-
-CREATE TABLE public._backup_video_dates_20261224 AS
-  SELECT id FROM public.restaurant_videos WHERE posted_at IS NULL;
-ALTER TABLE public._backup_video_dates_20261224 ENABLE ROW LEVEL SECURITY;
+-- Run on 2026-12-27 (Q-013): filled 6,004 TikTok and 6,041 Instagram dates.
+-- Safe to run again after adding videos; it only touches empty dates.
 
 -- TikTok: the top 32 bits are Unix seconds.
 UPDATE public.restaurant_videos
@@ -33,5 +26,3 @@ FROM (
   GROUP BY r.id
 ) m
 WHERE v.id = m.id;
-
-COMMIT;

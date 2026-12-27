@@ -15,7 +15,7 @@ save as they go.
 | Restaurants with no Google id | Nightly job, 60 a night until none are left | Free |
 | Dish ranking | Nightly job, Sundays, from stored mentions | Free |
 | Menus | `rescrapeMenusPriority.mjs`, then `runMenusV101Sharded.sh` | Free, about 40 minutes with 5 shards |
-| Missing video dates | `backfillVideoDates.sql`, once | Free, seconds |
+| Missing video dates | `backfillVideoDates.sql`, after adding videos | Free, seconds |
 | New dish mentions | `scrapeChips.ts` | Paid Apify account |
 | Michelin, James Beard, Eater, Infatuation, Yelp | No scraper exists | |
 

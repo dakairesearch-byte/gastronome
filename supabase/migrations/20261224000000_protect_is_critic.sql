@@ -1,4 +1,4 @@
--- PENDING APPROVAL: Q-012 in QUESTIONS.md. Do not apply until answered.
+-- Approved 2026-12-27 (Q-012 in QUESTIONS.md). Not yet applied: the owner runs it.
 --
 -- profiles.is_critic lets an account add restaurants (policy "Critics can
 -- create restaurants"), but any signed-in user can set it on their own

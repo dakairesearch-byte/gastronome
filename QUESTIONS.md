@@ -222,7 +222,7 @@ Entry format:
 
 **Blocking:** Nothing in BACKLOG.md — proactive hardening; the migration file sits unapplied pending this answer.
 
-**Status:** open
+**Status:** answered: Option A approved by owner 2026-12-27. Not yet applied: agents may not apply migrations here, so the owner runs it.
 
 ---
 
@@ -241,7 +241,7 @@ Entry format:
 
 **Blocking:** Opening sign-ups more widely.
 
-**Status:** open
+**Status:** answered: Option A approved by owner 2026-12-27. Not yet applied: agents may not apply migrations here, so the owner runs it.
 
 ---
 
@@ -260,7 +260,7 @@ Entry format:
 
 **Blocking:** Nothing.
 
-**Status:** open
+**Status:** answered: A and B approved by owner 2026-12-27 and run the same day (12,045 dates filled, 2,431 items deleted). C follows with the first Sunday job.
 
 ---
 
