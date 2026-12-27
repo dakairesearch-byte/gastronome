@@ -302,7 +302,6 @@ async function main() {
     google_rating: number | null
     yelp_rating: number | null
     infatuation_rating: number | null
-    beli_score: number | null
     google_review_count: number | null
     yelp_review_count: number | null
     social_score: number | null
@@ -310,7 +309,7 @@ async function main() {
   const restaurants = await fetchAll<RestaurantRow>((from, to) => {
     let q = sb
       .from('restaurants')
-      .select('id,google_rating,yelp_rating,infatuation_rating,beli_score,google_review_count,yelp_review_count,social_score')
+      .select('id,google_rating,yelp_rating,infatuation_rating,google_review_count,yelp_review_count,social_score')
     if (RESTAURANT) q = q.eq('id', RESTAURANT)
     return q.order('id', { ascending: true }).range(from, to)
   }, 'restaurants')

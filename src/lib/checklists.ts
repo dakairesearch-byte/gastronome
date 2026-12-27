@@ -22,43 +22,29 @@ export interface ChecklistMeta {
   /** URL slug, e.g. "new-york-eater-38" */
   slug: string
   city: string
+  /** With the city, for the list's own page. */
   title: string
+  /** Without it, for the index, which groups by city. */
+  name: string
   subtitle: string
-  /** Hex color for the accent ring / badge */
-  color: string
-  /** Tailwind-compatible bg class for the badge pill */
-  bgClass: string
-  textClass: string
 }
 
 /** Canonical checklist definitions. */
 const CHECKLIST_TYPES: Record<ChecklistType, {
-  title: (city: string) => string
+  name: string
   subtitle: (city: string) => string
-  color: string
-  bgClass: string
-  textClass: string
 }> = {
   eater38: {
-    title: (city) => `${city} Eater 38`,
-    subtitle: () => "The most essential restaurants according to Eater's editors.",
-    color: '#be185d', // pink-700
-    bgClass: 'bg-pink-50',
-    textClass: 'text-pink-700',
+    name: 'Eater 38',
+    subtitle: () => "The restaurants Eater's editors call essential.",
   },
   michelin: {
-    title: (city) => `${city} Michelin Stars`,
-    subtitle: () => "Restaurants holding at least one Michelin star.",
-    color: '#dc2626', // red-600
-    bgClass: 'bg-red-50',
-    textClass: 'text-red-700',
+    name: 'Michelin stars',
+    subtitle: () => "Every place with at least one star.",
   },
   bib: {
-    title: (city) => `${city} Bib Gourmand`,
-    subtitle: () => "Michelin Bib Gourmand — exceptional food at moderate prices.",
-    color: '#b45309', // amber-700
-    bgClass: 'bg-amber-50',
-    textClass: 'text-amber-700',
+    name: 'Bib Gourmand',
+    subtitle: () => "Michelin's picks for good food at a fair price.",
   },
 }
 
@@ -91,11 +77,9 @@ export function checklistMeta(city: string, type: ChecklistType): ChecklistMeta 
     type,
     slug: buildSlug(city, type),
     city,
-    title: def.title(city),
+    title: `${city} ${def.name}`,
+    name: def.name,
     subtitle: def.subtitle(city),
-    color: def.color,
-    bgClass: def.bgClass,
-    textClass: def.textClass,
   }
 }
 
@@ -170,6 +154,11 @@ export interface ChecklistRestaurant {
   michelin_designation: string | null
   eater_38: boolean | null
   google_rating: number | null
+  google_review_count: number | null
+  yelp_rating: number | null
+  yelp_review_count: number | null
+  infatuation_rating: number | null
+  social_score: number | null
   photo_url: string | null
   google_photo_url: string | null
 }

@@ -5,16 +5,6 @@
  */
 
 /**
- * Format a rating to a single decimal (e.g. 4.7). Returns null if no
- * rating is present so callers can choose what to render — most show a
- * "No rating yet" affordance.
- */
-export function formatRating(rating: number | null | undefined): string | null {
-  if (rating == null) return null
-  return rating.toFixed(1)
-}
-
-/**
  * Abbreviate large numbers for display next to social/review counts:
  *   1_500_000 → "1.5M"
  *   12_345 → "12.3K"

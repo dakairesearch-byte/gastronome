@@ -1,3 +1,4 @@
+import { listedIn } from '@/lib/metros'
 import type { MetadataRoute } from 'next'
 import { SITE_URL } from '@/lib/siteUrl'
 import { createClient } from '@supabase/supabase-js'
@@ -68,9 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // page signals the end.
     const PAGE_SIZE = 1000
     for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await supabase
-        .from('restaurants')
-        .select('id')
+      const { data, error } = await listedIn(supabase.from('restaurants').select('id'), [])
         .order('id', { ascending: true })
         .range(from, from + PAGE_SIZE - 1)
       if (error || !data) break

@@ -43,6 +43,7 @@
 import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Restaurant } from '@/types/database'
+import { listedIn, metroOf } from '@/lib/metros'
 import { paginateSelect } from '@/lib/supabase/paginate'
 import {
   DECAY,
@@ -381,9 +382,11 @@ export async function fetchRawData(
   // 1000 rows, and the restaurants table, any 30d review window, and the
   // 30d photos window can all cross that cap silently.
   const [restaurantRows, videoRows, reviewRows, photoRows] = await Promise.all([
-    paginateSelect<{ id: string; city: string | null; cuisine: string | null }>(
+    paginateSelect<{ id: string; city: string | null; state: string | null; cuisine: string | null }>(
       (from, to) =>
-        supabase.from('restaurants').select('id, city, cuisine').range(from, to)
+        listedIn(supabase.from('restaurants').select('id, city, state, cuisine'), [])
+          .order('id')
+          .range(from, to)
     ),
     // created_at is nullable in the generated types; the .gt() filter
     // excludes NULLs server-side, so the runtime rows always carry one —
@@ -412,9 +415,10 @@ export async function fetchRawData(
     ),
   ])
 
+  // Boroughs and suburbs count towards their metro, as they do on every page.
   const restaurants = restaurantRows.map((r) => ({
     id: r.id,
-    city: r.city,
+    city: r.city && metroOf({ city: r.city, state: r.state }),
     cuisine: r.cuisine,
   }))
 

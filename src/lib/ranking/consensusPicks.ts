@@ -32,6 +32,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Restaurant } from '@/types/database'
+import { listedIn } from '@/lib/metros'
 import { CONSENSUS_WEIGHTS } from './weights'
 
 interface SocialAggregate {
@@ -136,12 +137,13 @@ export async function topConsensusPicks(
   const candPageSize = 1000
   let candFrom = 0
   for (;;) {
-    const { data, error: candidatesErr } = await supabase
-      .from('restaurants')
-      .select('*')
-      .ilike('city', city)
+    const { data, error: candidatesErr } = await listedIn(
+      supabase.from('restaurants').select('*'),
+      city
+    )
       .gte('google_rating', 4.2)
       .gte('yelp_rating', 4.0)
+      .order('id')
       .range(candFrom, candFrom + candPageSize - 1)
     if (candidatesErr) {
       throw new Error(`consensus candidates: ${candidatesErr.message}`)

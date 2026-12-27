@@ -1,22 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatCount, formatRating } from './format'
-
-describe('formatRating', () => {
-  it('returns null for null/undefined (callers render a "no rating" affordance)', () => {
-    expect(formatRating(null)).toBeNull()
-    expect(formatRating(undefined)).toBeNull()
-  })
-
-  it('fixes ratings to a single decimal', () => {
-    expect(formatRating(4.7)).toBe('4.7')
-    expect(formatRating(4)).toBe('4.0')
-    expect(formatRating(4.25)).toBe('4.3') // rounds half up
-  })
-
-  it('treats 0 as a real rating, not absent', () => {
-    expect(formatRating(0)).toBe('0.0')
-  })
-})
+import { formatCount } from './format'
 
 describe('formatCount', () => {
   it('returns "0" for null/undefined/NaN', () => {

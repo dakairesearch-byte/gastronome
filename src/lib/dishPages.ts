@@ -18,6 +18,8 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import type { Restaurant, RestaurantTopDish, City } from '@/types/database'
+import { isDish } from '@/lib/dishes'
+import { listedIn } from '@/lib/metros'
 import { gastronomeScore } from '@/lib/score'
 
 /* ------------------------------------------------------------------ */
@@ -62,11 +64,6 @@ export type DishPageRestaurant = {
   dish: RestaurantTopDish
   /** Pre-computed score — null when gastronomeScore() returns null. */
   gastronomeScore: number | null
-  /**
-   * Human-readable evidence line, e.g.
-   * "mentioned 14× across reviews, Google, and TikTok"
-   */
-  evidenceLine: string
 }
 
 export type DishPageData = {
@@ -94,41 +91,6 @@ function anonClient() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('Supabase env vars missing')
   return createClient<Database>(url, key, { auth: { persistSession: false } })
-}
-
-/**
- * Build the evidence line from a top-dish row.
- *
- * Example outputs:
- *   "mentioned 14× across Google reviews and TikTok"
- *   "mentioned 7× in Google reviews"
- *   "mentioned once in reviews"
- */
-function buildEvidenceLine(dish: RestaurantTopDish): string {
-  const sources: string[] = []
-  if (dish.google_mentions > 0) sources.push('Google reviews')
-  if (dish.tiktok_mentions > 0) sources.push('TikTok')
-  if (dish.instagram_mentions > 0) sources.push('Instagram')
-
-  // Any remaining mentions not covered by the above named sources
-  // (e.g. internal review mentions) are folded into "reviews"
-  const namedMentions =
-    dish.google_mentions + dish.tiktok_mentions + dish.instagram_mentions
-  if (namedMentions < dish.total_mentions) {
-    sources.unshift('reviews')
-  }
-
-  const count = dish.total_mentions
-  const countStr = count === 1 ? 'once' : `${count}×` // ×
-
-  if (sources.length === 0) {
-    return `mentioned ${countStr}`
-  }
-  if (sources.length === 1) {
-    return `mentioned ${countStr} in ${sources[0]}`
-  }
-  const last = sources.pop()!
-  return `mentioned ${countStr} across ${sources.join(', ')} and ${last}`
 }
 
 /* ------------------------------------------------------------------ */
@@ -188,14 +150,13 @@ export async function getDishPageData(
   const rows: RestaurantTopDish[] = []
 
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('restaurant_top_dishes')
-      .select(`
-        *,
-        restaurants!inner(city)
-      `)
-      .eq('restaurants.city', cityData.name)
+    const { data, error } = await listedIn(
+      supabase.from('restaurant_top_dishes').select('*, restaurants!inner(city)'),
+      cityData.name,
+      'restaurants'
+    )
       .order('total_mentions', { ascending: false })
+      .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
     if (error || !data) break
@@ -245,7 +206,6 @@ export async function getDishPageData(
         restaurant,
         dish: row,
         gastronomeScore: result?.score ?? null,
-        evidenceLine: buildEvidenceLine(row),
       }
     })
 
@@ -315,22 +275,23 @@ export async function getCityTopDishes(citySlug: string): Promise<CityDishEntry[
     display_name: string
     total_mentions: number
     restaurant_id: string
-    restaurants: Pick<Restaurant, 'google_rating' | 'yelp_rating' | 'beli_score' | 'infatuation_rating' | 'social_score'>
+    restaurants: Pick<Restaurant, 'google_rating' | 'yelp_rating' | 'infatuation_rating' | 'social_score'>
   }
 
   const PAGE_SIZE = 1000
   const allDishRows: DishRow[] = []
 
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('restaurant_top_dishes')
-      .select(`
-        display_name,
-        total_mentions,
-        restaurant_id,
-        restaurants!inner(google_rating, yelp_rating, beli_score, infatuation_rating, social_score)
-      `)
-      .eq('restaurants.city', cityData.name)
+    const { data, error } = await listedIn(
+      supabase
+        .from('restaurant_top_dishes')
+        .select(
+          'display_name, total_mentions, restaurant_id, restaurants!inner(google_rating, yelp_rating, infatuation_rating, social_score)'
+        ),
+      cityData.name,
+      'restaurants'
+    )
+      .order('id')
       .range(from, from + PAGE_SIZE - 1)
 
     if (error || !data) break
@@ -352,6 +313,7 @@ export async function getCityTopDishes(citySlug: string): Promise<CityDishEntry[
   const bySlug = new Map<string, DishAccum>()
 
   for (const row of allDishRows) {
+    if (!isDish(row.display_name)) continue
     const slug = slugify(row.display_name)
     // Names that slugify to nothing (emoji-only, non-Latin) can't form a
     // routable /best/{city}/{dish} URL — skip them.
@@ -379,14 +341,12 @@ export async function getCityTopDishes(citySlug: string): Promise<CityDishEntry[
     entry.totalMentions += row.total_mentions
 
     // Check if this restaurant can yield a Gastronome Score:
-    // gastronomeScore() needs at least one of google_rating, yelp_rating,
-    // infatuation_rating, or beli_score to be non-null.
+    // gastronomeScore() needs at least one rating.
     const r = row.restaurants
     const hasScore =
       r.google_rating != null ||
       r.yelp_rating != null ||
-      r.infatuation_rating != null ||
-      r.beli_score != null
+      r.infatuation_rating != null
     if (hasScore) {
       entry.scoredRestaurantIds.add(row.restaurant_id)
     }

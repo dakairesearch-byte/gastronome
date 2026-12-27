@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { searchDishes } from '@/lib/dishSearch'
 import { searchPlaces } from '@/lib/google/places'
+import { listedIn } from '@/lib/metros'
 import type { Restaurant } from '@/types/database'
 
 /**
@@ -41,34 +42,31 @@ export async function GET(request: NextRequest) {
     // operator strings never see raw user input. The `%` and `,` chars
     // are escaped by the binding, not concatenated into a `.or()` DSL.
     const pattern = `%${q}%`
-    const cityPattern = city ? `%${city}%` : null
+    const cities = city ? [city] : []
 
     const [nameRes, cuisineRes, neighborhoodRes, dishHits] = await Promise.all([
       // 1. Restaurants by name.
       (() => {
-        let q1 = supabase.from('restaurants').select('*').ilike('name', pattern).limit(25)
-        if (cityPattern) q1 = q1.ilike('city', cityPattern)
-        return q1
+        const q1 = supabase.from('restaurants').select('*').ilike('name', pattern).limit(25)
+        return listedIn(q1, cities)
       })(),
       // 2. Restaurants by cuisine.
       (() => {
-        let q2 = supabase.from('restaurants').select('*').ilike('cuisine', pattern).limit(25)
-        if (cityPattern) q2 = q2.ilike('city', cityPattern)
-        return q2
+        const q2 = supabase.from('restaurants').select('*').ilike('cuisine', pattern).limit(25)
+        return listedIn(q2, cities)
       })(),
       // 3. Neighborhoods (D4) — distinct neighborhood + city, deduped in JS.
       (() => {
-        let q3 = supabase
+        const q3 = supabase
           .from('restaurants')
           .select('neighborhood, city')
           .ilike('neighborhood', pattern)
           .not('neighborhood', 'is', null)
           .limit(200)
-        if (cityPattern) q3 = q3.ilike('city', cityPattern)
-        return q3
+        return listedIn(q3, cities)
       })(),
       // 4. Dishes — same search as /discover, best dish per restaurant.
-      searchDishes(supabase, { query: q, cities: city ? [city] : [], limit: 6 }).catch((e) => {
+      searchDishes(supabase, { query: q, cities, limit: 6 }).catch((e) => {
         console.error('search: dish query error:', e)
         return []
       }),

@@ -3,8 +3,7 @@ import {
   fallbackPhotoForCuisine,
   getRestaurantPhotoUrl,
   isStockFallbackPhoto,
-  displayCuisine,
-  citySlug,
+  describeRestaurant,
   hasMeaningfulCuisine,
 } from './restaurant'
 
@@ -80,19 +79,6 @@ describe('isStockFallbackPhoto', () => {
   })
 })
 
-describe('displayCuisine', () => {
-  it('passes through a real cuisine', () => {
-    expect(displayCuisine('Thai')).toBe('Thai')
-  })
-
-  it('normalizes null/empty/sentinel to "Restaurant"', () => {
-    expect(displayCuisine(null)).toBe('Restaurant')
-    expect(displayCuisine(undefined)).toBe('Restaurant')
-    expect(displayCuisine('')).toBe('Restaurant')
-    expect(displayCuisine('Restaurant')).toBe('Restaurant')
-  })
-})
-
 describe('hasMeaningfulCuisine', () => {
   it('is true only for a real, non-sentinel cuisine', () => {
     expect(hasMeaningfulCuisine('Italian')).toBe(true)
@@ -106,19 +92,16 @@ describe('hasMeaningfulCuisine', () => {
   })
 })
 
-describe('citySlug', () => {
-  it('lowercases and hyphenates spaces and punctuation', () => {
-    expect(citySlug('New York')).toBe('new-york')
-    expect(citySlug('Los Angeles')).toBe('los-angeles')
-    expect(citySlug("St. Louis")).toBe('st-louis')
+describe('describeRestaurant', () => {
+  const r = { cuisine: 'Pizza', neighborhood: 'Nolita', city: 'New York', price_range: 2 }
+
+  it('says what, where and how much', () => {
+    expect(describeRestaurant(r)).toBe('Pizza in Nolita, $$')
   })
 
-  it('trims leading/trailing hyphens and whitespace', () => {
-    expect(citySlug('  Austin!  ')).toBe('austin')
-  })
-
-  it('returns empty string for null/undefined', () => {
-    expect(citySlug(null)).toBe('')
-    expect(citySlug(undefined)).toBe('')
+  it('leaves out what is unknown', () => {
+    expect(describeRestaurant({ ...r, neighborhood: null, price_range: null })).toBe('Pizza in New York')
+    expect(describeRestaurant({ ...r, cuisine: 'Restaurant' })).toBe('Nolita, $$')
+    expect(describeRestaurant({ cuisine: null, neighborhood: null, city: null })).toBe('')
   })
 })

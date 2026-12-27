@@ -15,6 +15,7 @@
  * `list_inclusions` table with a `created_at`.
  */
 
+import { listedIn } from '@/lib/metros'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
@@ -58,9 +59,7 @@ export async function fetchRecentEvents(
   // Fetch in parallel. We intentionally don't filter on city — /recent is
   // global by design.
   const [restaurantRes, videoRes, reviewRes, photoRes] = await Promise.all([
-    supabase
-      .from('restaurants')
-      .select('id, name, city, created_at')
+    listedIn(supabase.from('restaurants').select('id, name, city, created_at'), [])
       .gt('created_at', cutoff)
       .order('created_at', { ascending: false })
       .limit(MAX_PER_KIND),
@@ -68,6 +67,7 @@ export async function fetchRecentEvents(
     supabase
       .from('restaurant_videos')
       .select('id, restaurant_id, platform, created_at, restaurants!inner(name, city)')
+      .eq('restaurants.flagged_for_removal', false)
       .gt('created_at', cutoff)
       .order('created_at', { ascending: false })
       .limit(MAX_PER_KIND),

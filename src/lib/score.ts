@@ -32,7 +32,7 @@
  * rating-derived answer. All calibration constants below are derived from the
  * live catalog distribution (n≈2,125): Google median 4.50 (p90 4.80, p99 5.00),
  * Yelp median 4.20; Google review median ~705 (p99 ~11k); Infatuation is empty
- * and Beli near-empty in current data, so the math leans on Google + Yelp.
+ * in current data, so the math leans on Google + Yelp.
  *
  * Display-only; does NOT touch the trending-rank algorithm in src/lib/ranking/.
  */
@@ -41,12 +41,11 @@ export const GASTRONOME_SCORE_WEIGHTS = {
   infatuation: 0.45, // editorial / critic voice (column empty in current data)
   google: 0.62, // broad consensus, high volume — the primary signal
   yelp: 0.38, // broad consensus, noisier
-  beli: 0.2, // curated social, near-zero coverage
 } as const
 
 /**
  * The full universe of rating sources the score *can* draw on. Used by the
- * trust reframe ("N of 4 sources") so coverage is communicated honestly.
+ * trust reframe ("2 of 3 sources") so coverage is communicated honestly.
  */
 export const GASTRONOME_SCORE_MAX_SOURCES =
   Object.keys(GASTRONOME_SCORE_WEIGHTS).length
@@ -101,6 +100,9 @@ const SOCIAL = { max: 0.6, gateLo: 6.5, gateHi: 8.5 }
 // a unanimous 4.8 / 4.7 is not). Never pulled below the skeptical source.
 const AGREEMENT = { tolerance: 0.3, k: 0.8 }
 
+/** A source before its share of the blend is known. */
+type Weighted = Omit<ScoreContribution, 'share'> & { weight: number }
+
 export interface ScoreContribution {
   /** Display label, e.g. "Google". */
   source: string
@@ -112,8 +114,8 @@ export interface ScoreContribution {
   shrunk: number
   /** Normalized 0–10 per-source quality (post percentile-curve). */
   normalized: number
-  /** Weight applied (pre-renormalization). */
-  weight: number
+  /** Part of the blend this source makes up, 0 to 1. All parts add up to 1. */
+  share: number
 }
 
 export interface GastronomeScore {
@@ -136,11 +138,10 @@ export interface GastronomeScore {
   socialBoost: number
 }
 
-interface ScoreInput {
+export interface ScoreInput {
   google_rating?: number | null
   yelp_rating?: number | null
   infatuation_rating?: number | null
-  beli_score?: number | null
   /** Optional review-volume anchors (used by the Bayesian shrink + gates). */
   google_review_count?: number | null
   yelp_review_count?: number | null
@@ -180,7 +181,7 @@ function piecewise(x: number, anchors: [number, number][]): number {
  * available (caller should show nothing rather than a fabricated number).
  */
 export function gastronomeScore(r: ScoreInput): GastronomeScore | null {
-  const contributions: ScoreContribution[] = []
+  const contributions: Weighted[] = []
 
   if (Number.isFinite(r.google_rating)) {
     const shrunk = shrink(r.google_rating!, r.google_review_count, SHRINK.google.prior, SHRINK.google.m)
@@ -213,18 +214,6 @@ export function gastronomeScore(r: ScoreInput): GastronomeScore | null {
       shrunk: r.infatuation_rating!,
       normalized: clamp10(r.infatuation_rating!),
       weight: GASTRONOME_SCORE_WEIGHTS.infatuation,
-    })
-  }
-  if (Number.isFinite(r.beli_score)) {
-    // Curated social /10 — light shrink toward a high prior (near-zero data).
-    const shrunk = shrink(r.beli_score!, 30, 7.5, 12)
-    contributions.push({
-      source: 'Beli',
-      native: r.beli_score!,
-      nativeMax: 10,
-      shrunk,
-      normalized: clamp10(shrunk),
-      weight: GASTRONOME_SCORE_WEIGHTS.beli,
     })
   }
 
@@ -295,7 +284,7 @@ export function gastronomeScore(r: ScoreInput): GastronomeScore | null {
     maxSources: GASTRONOME_SCORE_MAX_SOURCES,
     reviewCount,
     contributingSources: contributions.map((c) => c.source),
-    breakdown: contributions,
+    breakdown: contributions.map(({ weight, ...c }) => ({ ...c, share: weight / totalWeight })),
     socialBoost: Math.round(socialBoost * 100) / 100,
   }
 }

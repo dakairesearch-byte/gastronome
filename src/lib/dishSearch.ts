@@ -18,7 +18,8 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database, Restaurant } from '@/types/database'
-import { ilikeAny } from '@/lib/postgrest'
+import { isDish } from './dishes'
+import { listedIn } from './metros'
 
 /* ------------------------------------------------------------------ */
 /*  Query → match patterns                                              */
@@ -82,11 +83,16 @@ function accentInsensitive(text: string): string {
 /** Short words match only at a word start, so "pho" does not hit "typhoon". */
 const isShort = (token: string) => token.length <= 3
 
-/** One Postgres regex per word; a dish must match all of them. */
+/**
+ * One Postgres regex per word; a dish must match all of them. A longer word may
+ * also end another one, so "burger" finds "cheeseburger". It may not sit in the
+ * middle, or "tacos" would find "patacones".
+ */
 export function dishPatterns(tokens: string[]): string[] {
   return tokens.map((token) => {
     const [base, endings] = stem(token)
-    return `${isShort(token) ? '\\m' : ''}${accentInsensitive(base)}${endings}`
+    const word = `${accentInsensitive(base)}${endings}`
+    return isShort(token) ? `\\m${word}` : `(\\m${word}|${word}(s|es)?\\M)`
   })
 }
 
@@ -107,6 +113,8 @@ export type DishRestaurant = Pick<
   | 'city'
   | 'neighborhood'
   | 'cuisine'
+  | 'price_range'
+  | 'social_score'
   | 'google_rating'
   | 'google_review_count'
   | 'yelp_rating'
@@ -159,13 +167,13 @@ const MAX_MENU_NAME_LENGTH = 100
 const GUESSED_MENU_SOURCE = 'review-derived'
 
 const RESTAURANT_COLUMNS =
-  'id, name, city, neighborhood, cuisine, google_rating, google_review_count, ' +
+  'id, name, city, neighborhood, cuisine, price_range, social_score, google_rating, google_review_count, ' +
   'yelp_rating, yelp_review_count, michelin_stars, michelin_designation, ' +
   'james_beard_winner, eater_38'
 
 export interface DishSearchOptions {
   query: string
-  /** Whole city names, matched case-insensitively. Empty = everywhere. */
+  /** Metro areas, by name. Empty means everywhere. */
   cities?: string[]
   limit: number
   /** Extra restaurant predicate, applied before the limit. */
@@ -183,12 +191,11 @@ export async function searchDishes(
   let ranked = supabase
     .from('restaurant_top_dishes')
     .select(`display_name, tier, total_mentions, restaurant:restaurants!inner(${RESTAURANT_COLUMNS})`)
-    .eq('restaurant.flagged_for_removal', false)
     .order('total_mentions', { ascending: false, nullsFirst: false })
     .order('rank', { ascending: true })
     .limit(FETCH_LIMIT)
   for (const p of patterns) ranked = ranked.filter('display_name', 'imatch', p)
-  if (cities.length) ranked = ranked.or(ilikeAny('city', cities), { referencedTable: 'restaurant' })
+  ranked = listedIn(ranked, cities, 'restaurant')
 
   const { data: rankedRows, error: rankedError } = await ranked
   if (rankedError) throw new Error(`dish search failed: ${rankedError.message}`)
@@ -201,7 +208,7 @@ export async function searchDishes(
       restaurant: DishRestaurant
     }>
   )
-    .filter((r) => accept(r.restaurant))
+    .filter((r) => accept(r.restaurant) && isDish(r.display_name))
     .map((r) => ({
       dish_name: r.display_name,
       mention_count: r.total_mentions ?? 0,
@@ -216,12 +223,11 @@ export async function searchDishes(
   let menu = supabase
     .from('restaurant_menu_items')
     .select(`item_name, restaurant:restaurants!inner(${RESTAURANT_COLUMNS})`)
-    .eq('restaurant.flagged_for_removal', false)
     .neq('source', GUESSED_MENU_SOURCE)
     .order('restaurant(google_review_count)', { ascending: false, nullsFirst: false })
     .limit(FETCH_LIMIT)
   for (const p of patterns) menu = menu.filter('item_name', 'imatch', p)
-  if (cities.length) menu = menu.or(ilikeAny('city', cities), { referencedTable: 'restaurant' })
+  menu = listedIn(menu, cities, 'restaurant')
 
   const { data: menuRows, error: menuError } = await menu
   if (menuError) {

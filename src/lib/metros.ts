@@ -61,3 +61,27 @@ export function townsIn(metro: string): string[] {
   const towns = Object.values(TOWNS[metro] ?? {}).flatMap((names) => names.split('|'))
   return [metro, ...towns]
 }
+
+/** The part of a Supabase query these filters need. */
+interface Filterable {
+  eq(column: string, value: boolean): this
+  in(column: string, values: readonly string[]): this
+}
+
+/**
+ * Limit a `restaurants` query to places visitors should see: none that closed
+ * or are flagged, and with cities given, only their metro areas. `table` is
+ * the alias when the restaurants are embedded in another table's query.
+ */
+export function listedIn<Q>(query: Q, cities: string | string[], table?: string): Q {
+  const column = (name: string) => (table ? `${table}.${name}` : name)
+  let q = (query as Filterable).eq(column('flagged_for_removal'), false)
+  const metros = [cities].flat()
+  if (metros.length) {
+    q = q.in(column('city'), metros.flatMap(townsIn))
+    // Corona and Woodside each exist in two of our states.
+    const states = metros.map((metro) => Object.keys(TOWNS[metro] ?? {}))
+    if (states.every((s) => s.length)) q = q.in(column('state'), states.flat())
+  }
+  return q as Q
+}

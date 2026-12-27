@@ -5,7 +5,10 @@ import { containsAny, ilikeAny } from './postgrest'
 /** Same semantics as Postgres `~*`, close enough for these patterns. */
 function matches(query: string, dish: string): boolean {
   return dishPatterns(dishTokens(query)).every((p) =>
-    new RegExp(p.replace(/\\m/g, '(?<![\\p{L}\\p{N}_])'), 'iu').test(dish)
+    new RegExp(
+      p.replace(/\\m/g, '(?<![\\p{L}\\p{N}_])').replace(/\\M/g, '(?![\\p{L}\\p{N}_])'),
+      'iu'
+    ).test(dish)
   )
 }
 
@@ -34,6 +37,8 @@ describe('dish matching', () => {
     ["po'boy", 'Shrimp Po-Boy'],
     ['swiss', 'Mushroom Swiss Burger'],
     ['couscous', 'Lamb Couscous'],
+    ['berry', 'Strawberries and Cream'],
+    ['cheese', 'Cheesecake'],
   ])('%s finds %s', (query, dish) => {
     expect(matches(query, dish)).toBe(true)
   })
@@ -43,6 +48,7 @@ describe('dish matching', () => {
     ['fries', 'Fried Chicken'],
     ['spicy rigatoni', 'Spicy Tuna Roll'],
     ['ramen', 'Pad Thai'],
+    ['tacos', 'Patacones'],
   ])('%s does not find %s', (query, dish) => {
     expect(matches(query, dish)).toBe(false)
   })
@@ -90,7 +96,7 @@ function fakeClient(rows: Record<string, unknown[]>) {
       const builder: Record<string, unknown> = {
         then: (resolve: (v: unknown) => void) => resolve({ data: rows[table] ?? [], error: null }),
       }
-      for (const method of ['select', 'eq', 'neq', 'order', 'limit', 'filter', 'or']) {
+      for (const method of ['select', 'eq', 'neq', 'order', 'limit', 'filter', 'in']) {
         builder[method] = (...args: unknown[]) => {
           calls.push({ table, method, args })
           return builder
@@ -111,8 +117,8 @@ describe('searchDishes', () => {
     for (const table of ['restaurant_top_dishes', 'restaurant_menu_items']) {
       expect(calls).toContainEqual({
         table,
-        method: 'or',
-        args: ['city.ilike."New York"', { referencedTable: 'restaurant' }],
+        method: 'in',
+        args: ['restaurant.city', expect.arrayContaining(['New York', 'Brooklyn'])],
       })
     }
   })
