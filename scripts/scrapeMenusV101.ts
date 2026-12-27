@@ -242,7 +242,7 @@ function isNoiseName(name: string): boolean {
 // timeouts: every awaited call passes through withTimeout
 // =====================================================================
 
-function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+function withTimeout<T>(p: PromiseLike<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(`timeout_${label}_${ms}ms`)), ms)
     p.then(v => { clearTimeout(t); resolve(v) }, e => { clearTimeout(t); reject(e) })
@@ -361,8 +361,8 @@ async function politeWait(host: string): Promise<void> {
   lastHitByHost.set(host, Date.now())
 }
 
-const UA_FETCH = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Fetch (+dakai.research@gmail.com)'
-const UA_BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Browser (+dakai.research@gmail.com)'
+const UA_FETCH = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Fetch'
+const UA_BROWSER = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Gastronome-Scraper/100.0-Browser'
 
 async function fetchHtml(url: string): Promise<string | null> {
   let host = ''

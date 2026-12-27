@@ -1,4 +1,6 @@
+import { listedIn } from '@/lib/metros'
 import type { MetadataRoute } from 'next'
+import { SITE_URL } from '@/lib/siteUrl'
 import { createClient } from '@supabase/supabase-js'
 import { getAllQualifyingDishPages } from '@/lib/dishPages'
 
@@ -15,12 +17,8 @@ export const revalidate = 86400
  * than throwing and producing no sitemap at all.
  *
  * `metadataBase` (set in layout.tsx) does NOT apply to sitemap URLs —
- * the spec requires absolute `<loc>` values, so we build them from
- * NEXT_PUBLIC_SITE_URL here.
+ * the spec requires absolute `<loc>` values, so we build them from SITE_URL.
  */
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
-).replace(/\/$/, '')
 
 type StaticRoute = {
   path: string
@@ -71,9 +69,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // page signals the end.
     const PAGE_SIZE = 1000
     for (let from = 0; ; from += PAGE_SIZE) {
-      const { data, error } = await supabase
-        .from('restaurants')
-        .select('id')
+      const { data, error } = await listedIn(supabase.from('restaurants').select('id'), [])
         .order('id', { ascending: true })
         .range(from, from + PAGE_SIZE - 1)
       if (error || !data) break

@@ -93,38 +93,24 @@ export function isStockFallbackPhoto(url: string | null | undefined): boolean {
 }
 
 /**
- * Display-friendly cuisine label. The DB has a junk "Restaurant" sentinel
- * for rows where cuisine wasn't classified; surface it as the same word
- * but treat null/empty the same way so the UI never says "null" or shows
- * an empty pill.
- */
-export function displayCuisine(cuisine: string | null | undefined): string {
-  if (cuisine && cuisine !== 'Restaurant') return cuisine
-  return 'Restaurant'
-}
-
-/**
- * Slugify a city name to match the convention used in the `cities`
- * table (lowercase, spaces/punctuation → hyphens): "New York" →
- * "new-york", "Los Angeles" → "los-angeles". Used for breadcrumb
- * links from the restaurant detail page to the city page without an
- * extra DB round-trip. If a stored slug ever deviates, the city page's
- * own `notFound()` handles it gracefully.
- */
-export function citySlug(cityName: string | null | undefined): string {
-  if (!cityName) return ''
-  return cityName
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
-/**
  * Whether the restaurant has a meaningful cuisine label (i.e. not the
  * "Restaurant" sentinel and not null/empty). Use this to decide whether
  * to render a cuisine pill at all.
  */
 export function hasMeaningfulCuisine(cuisine: string | null | undefined): boolean {
   return !!cuisine && cuisine !== 'Restaurant'
+}
+
+/** "Pizza in Nolita, $$", leaving out whatever is unknown. */
+export function describeRestaurant(r: {
+  cuisine: string | null
+  neighborhood: string | null
+  city: string | null
+  price_range?: number | null
+}): string {
+  const cuisine = hasMeaningfulCuisine(r.cuisine) ? r.cuisine : null
+  const place = r.neighborhood || r.city
+  const what = cuisine && place ? `${cuisine} in ${place}` : (cuisine ?? place)
+  const price = r.price_range && r.price_range <= 4 ? '$'.repeat(r.price_range) : null
+  return [what, price].filter(Boolean).join(', ')
 }

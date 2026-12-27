@@ -96,13 +96,11 @@ export default function DiscoverCollection({
   return (
     <div className="space-y-6">
       <CollectionHeader
-        eyebrow={collection.eyebrow}
         title={collection.title}
         description={collection.longDescription}
         count={count}
         rankBasis={collection.rankBasis}
         clearHref={`/discover?city=${encodeURIComponent(city)}`}
-        brand={collection.brand}
         locality={city}
       />
 
@@ -111,7 +109,7 @@ export default function DiscoverCollection({
           it). */}
       {collection.howWeScore && (
         <details
-          className="max-w-2xl rounded-lg border px-4 py-3"
+          className="max-w-2xl border px-4 py-3"
           style={{
             backgroundColor: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -141,7 +139,6 @@ export default function DiscoverCollection({
       ) : count === 0 ? (
         <EmptyState
           icon={Search}
-          tone="attention"
           title="Nothing here yet"
           description={`No ${collection.title} picks in ${city} yet. Try another city or browse a different collection.`}
         />

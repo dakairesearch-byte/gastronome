@@ -1,7 +1,7 @@
 import type { Restaurant, SourceRating } from '@/types/database'
 import SourceBadge from './SourceBadge'
 
-export function getSourceRatings(restaurant: Restaurant): SourceRating[] {
+function getSourceRatings(restaurant: Restaurant): SourceRating[] {
   const ratings: SourceRating[] = []
 
   if (restaurant.google_rating != null) {
@@ -40,19 +40,6 @@ export function getSourceRatings(restaurant: Restaurant): SourceRating[] {
       color: 'orange',
       label: 'The Infatuation',
       icon: 'TI',
-    })
-  }
-
-  if (restaurant.beli_score != null) {
-    ratings.push({
-      source: 'beli',
-      rating: restaurant.beli_score,
-      reviewCount: undefined,
-      url: restaurant.beli_url,
-      maxRating: 10,
-      color: 'purple',
-      label: 'Beli',
-      icon: 'B',
     })
   }
 

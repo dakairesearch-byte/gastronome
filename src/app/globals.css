@@ -1,98 +1,89 @@
 @import "tailwindcss";
 
-/* ── Gastronome "Luxe Moderne" design tokens ── */
 /*
- * Fonts are self-hosted via `next/font/google` in `src/app/layout.tsx`;
- * the generated `--font-dm-sans` / `--font-spectral` CSS variables come
- * from the `<html>` className. We alias them into the legacy
- * `--font-heading` / `--font-body` names that components already use so
- * the inline `fontFamily: var(--font-body)` references across the tree
- * don't need per-site updates.
+ * The look: a city you can eat. Restaurants are drawn as skylines of their own
+ * dishes (components/skyline), ink towers on a mustard sky, with a bite out of
+ * the tallest. Corners are square like buildings; colour is sky, ink, and a
+ * little crust.
+ *
+ * Every text colour below passes 4.5:1 on every surface it is used on. Text on
+ * the sky must be ink or crumb: crust and the greys are too light there.
  */
 :root {
-  /* GOLD is now BRAND-ONLY (Wave 1, color discipline): use --color-primary
-   * solely for the Gastronome Score seal/pill, the wordmark, and editorial
-   * hairline rules. It is NO LONGER an interactive/CTA color — use
-   * --color-action for buttons, active chips, selected states, and key links.
-   * Kept defined because other code still references it this wave. */
-  --color-primary: #D4A574;
-  --color-primary-hover: #C4955F;
+  --color-sky: #FFBF3F;
+  --color-sky-soft: #FFF0CC;
+  --color-ink: #1B2138;
+  --color-ink-light: #323E66; /* a tower's shaded side; hover on ink */
+  --color-on-ink: #D5DAEA; /* quiet text on ink */
+  --color-crust: #A8460F; /* the bite; links and small accents on white */
+  --color-crumb: #8A3410;
 
-  /* THE single app-wide action color (garnet) — interactive/CTA/active.
-   * Replaces emerald-*, gold, and slate-blue accent on all interactive
-   * surfaces. --color-on-action is the readable foreground (white). */
-  --color-action: #8E3B46;
-  --color-action-hover: #762F39;
+  --color-action: var(--color-ink);
+  --color-action-hover: var(--color-ink-light);
   --color-on-action: #FFFFFF;
-
-  --color-secondary: #2C3E50;
-  /* Brand accent — a muted slate-blue that replaces the de-facto emerald
-   * that had leaked across CTAs/empty-states/badges. `*-hover` is a
-   * darker step for interactive states; `--color-on-accent` is the
-   * readable foreground (white passes WCAG AA on both accent steps). */
-  --color-accent: #6B95A8;
-  --color-accent-hover: #557D90;
+  --color-primary: var(--color-crust);
+  --color-primary-hover: var(--color-crumb);
+  --color-secondary: var(--color-ink);
+  --color-accent: var(--color-crust);
+  --color-accent-hover: var(--color-crumb);
   --color-on-accent: #FFFFFF;
-  --color-background: #FFFEFB;
+
+  --color-background: #FFFFFF;
   --color-surface: #FFFFFF;
-  /* Warm off-white surfaces for map placeholders / skeleton panels. Promoted
-   * out of the inline hex fallbacks that DiscoverBrowse + RestaurantMap +
-   * Top10Trending were carrying (var(--color-surface-alt, #EFEAE1) etc.) so the
-   * token is real and the design system owns the value. */
-  --color-surface-alt: #EFEAE1;
-  --color-surface-muted: #F1EDE6;
-  --color-text: #1C1C1C;
-  /* Bumped from #757575 → #5E5E5E so 11px/12px secondary copy meets
-   * WCAG AA 4.5:1 against the cream background. Flagged by typography
-   * and accessibility specialists in the v2 sweep. */
-  --color-text-secondary: #5E5E5E;
-  --color-border: #EBEBEB;
+  --color-surface-alt: var(--color-sky-soft);
+  --color-surface-muted: #F3F4F8;
+  --color-text: var(--color-ink);
+  --color-text-secondary: #4A5270;
+  --color-border: #D9DCE7;
 
-  /* Semantic accolade tokens — previously hardcoded as raw Tailwind
-   * `border-l-red-400` / `amber-400` / `pink-400` in RestaurantCard.
-   * Naming them here makes the system intentional and keeps future
-   * accolade additions consistent. */
-  --color-accolade-michelin: #f87171; /* red-400 */
-  --color-accolade-jbf: #fbbf24;      /* amber-400 */
-  --color-accolade-eater38: #f472b6;  /* pink-400 */
+  --color-accolade-michelin: #C8102E;
+  --color-accolade-jbf: #A8460F;
+  --color-accolade-eater38: #B4235A;
+  --color-rating-good: #15803d;
+  --color-rating-warn: #A8460F;
 
-  /* Semantic rating warmth — used by source rating chips. */
-  --color-rating-good: #16a34a;
-  --color-rating-warn: #ca8a04;
+  --color-skeleton-base: #F3F4F8;
+  --color-skeleton-highlight: #E4E7F0;
 
-  /* Shimmer skeleton stops (promoted out of inline hex strings). */
-  --color-skeleton-base: #f5f0ea;
-  --color-skeleton-highlight: #ede5d8;
+  --font-heading: var(--font-big-shoulders), Impact, 'Arial Narrow', sans-serif;
+  --font-body: var(--font-public-sans), system-ui, sans-serif;
 
-  --font-heading: var(--font-spectral), serif;
-  --font-body: var(--font-dm-sans), sans-serif;
+  --r-card: 0px;
+  --r-input: 0px;
+  --r-tag: 0px;
 
-  /* Radius scale (Wave 1) — calmer, consistent corners. */
-  --r-card: 14px;
-  --r-input: 10px;
-  --r-tag: 9999px;
-
-  /* Warm shadow levels (Wave 1) — two steps, tinted warm rather than
-   * neutral grey so cards sit on the cream background gently. */
-  --shadow-1: 0 1px 2px rgba(60, 40, 30, 0.06), 0 1px 3px rgba(60, 40, 30, 0.08);
-  --shadow-2: 0 4px 12px rgba(60, 40, 30, 0.08), 0 2px 6px rgba(60, 40, 30, 0.06);
+  /* Flat: an outline that thickens, not a glow. */
+  --shadow-1: 0 0 0 1px var(--color-border);
+  --shadow-2: 0 0 0 2px var(--color-ink);
 }
 
-@theme inline {
-  --color-gastro-primary: var(--color-primary);
-  --color-gastro-primary-hover: var(--color-primary-hover);
-  --color-gastro-action: var(--color-action);
-  --color-gastro-action-hover: var(--color-action-hover);
-  --color-gastro-on-action: var(--color-on-action);
-  --color-gastro-secondary: var(--color-secondary);
-  --color-gastro-accent: var(--color-accent);
-  --color-gastro-accent-hover: var(--color-accent-hover);
-  --color-gastro-on-accent: var(--color-on-accent);
-  --color-gastro-bg: var(--color-background);
-  --color-gastro-surface: var(--color-surface);
-  --color-gastro-text: var(--color-text);
-  --color-gastro-text-secondary: var(--color-text-secondary);
-  --color-gastro-border: var(--color-border);
+/*
+ * Tailwind's own scales, pulled into the same look so utility classes such as
+ * `text-gray-500` or `rounded-xl` cannot drift from it.
+ */
+@theme {
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  /* Nothing smaller than 13px. */
+  --text-xs: 13px;
+  --text-xs--line-height: 1.4;
+
+  --color-gray-50: #F8F9FB;
+  --color-gray-100: #F3F4F8;
+  --color-gray-200: #D9DCE7;
+  --color-gray-300: #B9BED0;
+  --color-gray-400: #5D6787;
+  --color-gray-500: #4A5270;
+  --color-gray-600: #3E4663;
+  --color-gray-700: #323E66;
+  --color-gray-800: #262E4C;
+  --color-gray-900: #1B2138;
 }
 
 html {
@@ -177,33 +168,33 @@ body {
   color: var(--color-text);
 }
 
-/* Spectral headings */
-h1, h2, h3 {
+/* In the base layer, so a utility class on the element still wins. */
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    font-weight: 800;
+    line-height: 1.05;
+  }
+  h1 {
+    font-weight: 900;
+  }
+}
+
+/* The heavy condensed lettering, for names and numbers that are not headings. */
+@utility display {
   font-family: var(--font-heading);
+  font-weight: 900;
+  line-height: 0.9;
 }
 
-/*
- * Focus styles — keyboard users only (via :focus-visible so we don't
- * flash an outline after every mouse click).
- *
- * Color chosen for cross-surface contrast: the previous gold ring
- * (#D4A574) failed WCAG 3:1 on white AND was invisible on gold
- * primary-button backgrounds (which use the same color). Slate
- * (#2C3E50) hits ~10:1 on white AND ~4.3:1 on gold, so keyboard users
- * see the ring everywhere — including on Sign in / Continue CTAs.
- */
+/* Keyboard focus: ink reads on white and on the sky. */
 :focus-visible {
-  outline: 2px solid var(--color-secondary);
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
-  border-radius: 2px;
 }
-
-/* Buttons + links get a tighter ring + a soft halo for emphasis. */
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--color-secondary);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 4px rgba(44, 62, 80, 0.22);
+.on-ink :focus-visible,
+.on-ink:focus-visible {
+  outline-color: var(--color-sky);
 }
 
 /*
@@ -218,7 +209,7 @@ a:focus-visible {
 /*
  * Action CTA helper (Wave 1) — THE single interactive color. Use on
  * primary buttons / active chips / selected states whose background is
- * the garnet action token. Tailwind can't express a CSS-var hover swap,
+ * the action token. Tailwind can't express a CSS-var hover swap,
  * so the hover step lives here. Pair with the `action-cta` class.
  */
 .action-cta {
@@ -243,6 +234,11 @@ a:focus-visible {
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
+}
+
+::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
 }
 
 /* Hide scrollbar for horizontal scroll areas */

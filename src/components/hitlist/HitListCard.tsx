@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { CheckCircle, MapPin } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { markBeen } from '@/lib/been'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
 import type { Restaurant } from '@/types/database'
@@ -39,6 +40,7 @@ export default function HitListCard({
 }: HitListCardProps) {
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [crossing, setCrossing] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
 
@@ -70,19 +72,10 @@ export default function HitListCard({
     if (busy || crossing) return
 
     setBusy(true)
-    const supabase = createClient()
-    // Been = partial call with only p_restaurant_id (merges into existing
-    // verdict). Optional params are omitted — SQL defaults apply.
-    const { error } = await supabase.rpc('submit_verdict', {
-      p_restaurant_id: restaurant.id,
-    })
+    const problem = await markBeen(createClient(), restaurant.id)
     setBusy(false)
-
-    if (error) {
-      // RPC failed — do not animate out; surface error silently (no guilt).
-      console.error('[HitListCard] submit_verdict failed:', error)
-      return
-    }
+    setError(problem)
+    if (problem) return
 
     // Kick off the removal: notify parent immediately for the undo toast,
     // then start the CSS collapse animation.
@@ -134,7 +127,7 @@ export default function HitListCard({
       {/* Inner wrapper is needed for the grid-rows height-collapse trick */}
       <div style={{ overflow: 'hidden', minHeight: 0 }}>
         <div
-          className="flex items-center gap-3 px-4 py-3 rounded-xl border"
+          className="flex items-center gap-3 px-4 py-3 border"
           style={{
             background: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -148,11 +141,7 @@ export default function HitListCard({
             tabIndex={0}
           >
             <p
-              className="font-semibold text-sm leading-snug truncate group-hover:underline"
-              style={{
-                color: 'var(--color-text)',
-                fontFamily: 'var(--font-heading)',
-              }}
+              className="display text-2xl leading-snug truncate group-hover:underline"
             >
               {restaurant.name}
             </p>
@@ -182,7 +171,7 @@ export default function HitListCard({
             disabled={busy}
             aria-label={`Mark ${restaurant.name} as visited`}
             title="Been there"
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
             style={{
               minWidth: '44px',
               minHeight: '44px',
@@ -194,6 +183,11 @@ export default function HitListCard({
             <span className="hidden sm:inline whitespace-nowrap">Been there</span>
           </button>
         </div>
+        {error && (
+          <p role="alert" className="px-4 pt-1.5 text-sm" style={{ color: '#b91c1c' }}>
+            {error}
+          </p>
+        )}
       </div>
     </div>
   )

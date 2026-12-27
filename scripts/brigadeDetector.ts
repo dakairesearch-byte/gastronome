@@ -28,26 +28,10 @@
  *   npx tsx scripts/brigadeDetector.ts             # dry-run (safe)
  *   npx tsx scripts/brigadeDetector.ts --write     # quarantine + audit log
  */
-import { createClient } from '@supabase/supabase-js'
-import * as fs from 'fs'
-import * as path from 'path'
+import { loadEnv, supabaseFor } from './lib/env'
 
-// ─── Env loading (.env.local, matching existing TS script convention) ────────
-const envPath = path.join(process.cwd(), '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
-  }
-}
-
-const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-if (!SUPA_URL || !SUPA_KEY) {
-  console.error('[brigadeDetector] Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY')
-  process.exit(1)
-}
-const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+loadEnv()
+const sb = supabaseFor('read') // prefers the service-role key, which --write needs
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
 const args = Object.fromEntries(
@@ -355,7 +339,7 @@ async function main() {
   const now2 = new Date().toISOString()
   const logRows = anomalies.map((a) => ({
     source: 'brigade_detector',
-    status: 'flagged',
+    status: 'success', // the table allows pending, running, success or error
     restaurant_id: a.restaurantId,
     started_at:   now2,
     completed_at: now2,

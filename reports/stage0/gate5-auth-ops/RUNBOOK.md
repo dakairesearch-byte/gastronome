@@ -184,7 +184,7 @@ The dashboard path and the curl PATCH are equivalent; use whichever you prefer.
 
 ## Step 7 — Handle the 1 stuck unconfirmed user
 
-One user (`homehomeliberty@gmail.com`, created 2026-04-11) has never confirmed their
+One user (created 2026-04-11) has never confirmed their
 email. After autoconfirm is OFF this account remains unconfirmed. Options:
 
 **Option A (recommended):** manually confirm via dashboard →
@@ -203,7 +203,7 @@ If they return, they can use "Forgot password" or request a new confirmation ema
 - [ ] Sign in with Google on https://gastronome.vercel.app → redirects to Google → returns to app
 - [ ] New email signup with a real address → confirmation email arrives within 60s
 - [ ] New email signup → unconfirmed user cannot sign in before confirming
-- [ ] Existing confirmed user (e.g. dakai.research@gmail.com) can still sign in
+- [ ] An existing confirmed user can still sign in
 - [ ] HIBP: attempt to sign up with password "password123" → rejected with leaked-password error
 - [ ] Supabase security advisor → `auth_leaked_password_protection` advisory clears
 

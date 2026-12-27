@@ -1,42 +1,34 @@
 name: Nightly Data Refresh
 
-# Scheduled production data-refresh pipeline ("scheduled data refresh" fix
-# for the stale-pipeline P0). Runs the canonical refresh scripts in order:
-#   1. enrichWithGooglePlaces.ts      — photos/ratings/coords from Google Places
-#   2. computeTopDishesFromChips.ts   — canonical chip-indexed top-dishes scorer
-#   3. healthCheck.ts                 — fails LOUDLY if a step silently broke
+# Keeps restaurant data current on Google's free monthly calls; see
+# scripts/README.md for what each step does and costs.
 #
-# Secrets come from repo/Org secrets (Settings -> Secrets and variables ->
-# Actions): NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
-# GOOGLE_PLACES_API_KEY. The service-role key is server-only and is injected
-# as a job env var — never echoed.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GOOGLE_PLACES_API_KEY
 #
-# NOTE ON RUNTIME / SHARDING: the Google Places enrich step is rate-limited
-# (~100ms/req) and the heavy scrape/menu jobs run at ~5 restaurants/min, so a
-# full-catalog refresh can exceed GitHub Actions' job time limit (6h hosted /
-# 72h job max). If this job starts timing out, split it: shard enrich by city
-# (matrix over a CITY input), move the heavy scrape to its own scheduled job,
-# and keep this workflow to the lighter enrich + top-dishes + healthcheck. The
-# top-dishes scorer does NOT re-scrape Google (reads existing chip rows), so it
-# is cheap and safe to run nightly.
+# GitHub switches schedules off after 60 days without a commit. If that
+# happens, press "Enable workflow" on the Actions tab.
 
 on:
   schedule:
-    # 08:00 UTC daily (~midnight–1am US Pacific/Eastern off-peak).
-    - cron: '0 8 * * *'
-  workflow_dispatch: # allow manual runs from the Actions tab
+    # Off the hour, when GitHub's scheduler is less busy, and after midnight
+    # Pacific, when Google's free monthly calls reset.
+    - cron: '17 9 * * 1-6'
+    - cron: '17 9 * * 0' # Sundays also re-rank dishes
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  # Never overlap refresh runs — a second run while one is writing would
-  # double-write and skew aggregates.
+  # Two runs at once would overwrite each other.
   group: nightly-refresh
   cancel-in-progress: false
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    # Generous ceiling for the rate-limited enrich pass; bump or shard if hit.
-    timeout-minutes: 330
+    timeout-minutes: 60
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -52,43 +44,43 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Enrich with Google Places
-        run: npx tsx scripts/enrichWithGooglePlaces.ts
+      - name: Refresh from Google
+        # 30 a night stays under Google's 1,000 free detail calls a month and
+        # gets round the whole catalog in under four months.
+        run: npx tsx scripts/refreshGoogle.ts --match=60 --details=30 --status --write
 
-      - name: Compute top dishes from chips
-        # --write persists; without it the scorer is a dry-run.
+      - name: Keep the old values of changed rows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replaced-values
+          path: tmp/refresh-google-*.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+
+      # The steps below use data already in the database, so they still run
+      # when Google is unavailable.
+
+      - name: Rank dishes
+        if: "!cancelled() && (github.event_name == 'workflow_dispatch' || github.event.schedule == '17 9 * * 0')"
         run: npx tsx scripts/computeTopDishesFromChips.ts --write
 
-      - name: Health check
-        # Exits non-zero if any pipeline assertion fails, failing the run.
-        run: npx tsx scripts/healthCheck.ts
-
       - name: Recompute reviewer credibility
-        # Stage 7, idea #49. Runs BEFORE computeCommunityStats so the updated
-        # user_trust weights feed into that step's calibrated aggregation.
-        # Full recompute — idempotent. --write persists; omit for dry-run.
+        # Before the community stats, which weight reviews by it.
+        if: "!cancelled()"
         run: npx tsx scripts/reviewerCredibility.ts --write
 
       - name: Compute community stats
-        # Recomputes restaurant_community_stats + user_rating_stats from reviews
-        # and restaurant_comparisons. Full recompute — idempotent. --sleep adds
-        # a random 0-20 min jitter so the batch-recompute window is unobservable
-        # and timing-based attacks cannot measure per-vote deltas.
+        # --sleep waits up to 20 minutes, so nobody can time a vote against
+        # the recompute to measure its effect.
+        if: "!cancelled()"
         run: npx tsx scripts/computeCommunityStats.ts --write --sleep
 
       - name: Detect review brigades
-        # Stage 7, idea #53. Nightly anomaly pass: velocity z-spikes,
-        # new-account concentration, shared ip/ua hash clusters, bimodal
-        # 1s+10s patterns. Sets quarantined=true (never deletes). Runs AFTER
-        # computeCommunityStats so the Elo/community scores are fresh when a
-        # human reviewer cross-checks the audit log. --write persists quarantines
-        # and fetch_logs audit rows; omit for dry-run.
+        # Quarantines suspicious reviews for a person to look at; deletes none.
+        if: "!cancelled()"
         run: npx tsx scripts/brigadeDetector.ts --write
 
-
-# ─── Weekly movers digest (Stage 6, idea #43) ─────────────────────────────────
-# The digest is intentionally NOT part of this nightly job. It runs on a
-# separate weekly schedule (Mondays 09:00 UTC) via .github/workflows/weekly-digest.yml
-# (create that file when RESEND_API_KEY is provisioned). Until then, run manually:
-#   npx tsx scripts/weeklyMoversDigest.ts [--send] [--week=YYYY-Www]
-# Email sending requires: --send flag + RESEND_API_KEY repo secret.
+      - name: Health check
+        if: "!cancelled()"
+        run: npx tsx scripts/healthCheck.ts

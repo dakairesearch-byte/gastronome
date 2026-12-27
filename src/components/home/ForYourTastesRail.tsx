@@ -20,9 +20,7 @@
  */
 
 import { useState, useEffect } from 'react'
-import SectionHeader from '@/components/SectionHeader'
-import RailCard from './RailCard'
-import RailImpressionTracker from './RailImpressionTracker'
+import Rail from './Rail'
 import { getTasteAffinity } from '@/lib/taste'
 import { mmrDiversify } from '@/lib/ranking/explore'
 import type { Restaurant } from '@/types/database'
@@ -83,7 +81,7 @@ function buildPersonalizedRanking(
     pool,
     (r) => (scores[r.id] ?? 0) * getTasteAffinity(tasteKey(r)),
   )
-  return { ranked: diversified.slice(0, 8), isPersonalized: true }
+  return { ranked: diversified.slice(0, 6), isPersonalized: true }
 }
 
 export default function ForYourTastesRail({
@@ -93,7 +91,7 @@ export default function ForYourTastesRail({
   scores,
 }: ForYourTastesRailProps) {
   // Initial state always matches the server render (cold-start fallback).
-  const [ranked, setRanked] = useState<Restaurant[]>(fallbackRestaurants.slice(0, 8))
+  const [ranked, setRanked] = useState<Restaurant[]>(fallbackRestaurants.slice(0, 6))
   const [isPersonalized, setIsPersonalized] = useState(false)
 
   // After mount, check for a taste signal and upgrade to personalized if
@@ -115,37 +113,16 @@ export default function ForYourTastesRail({
 
   if (ranked.length === 0) return null
 
-  const objective = isPersonalized
-    ? 'Picked for your taste in cuisine and dining style'
-    : 'Highly rated in your city, curated for a first visit'
-
   return (
-    <section className="mb-16">
-      <SectionHeader
-        label="For your tastes"
-        title={isPersonalized ? 'Tailored for you' : `Top picks in ${city}`}
-      />
-      {/* Plain-English objective — transparent rail, honest about personalization state */}
-      <p
-        className="text-sm -mt-3 mb-5"
-        style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
-      >
-        {objective}
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {ranked.map((r, i) => (
-          <RailCard
-            key={r.id}
-            restaurant={r}
-            surface="for-your-tastes"
-            position={i}
-          />
-        ))}
-      </div>
-      <RailImpressionTracker
-        surface="for-your-tastes"
-        restaurantIds={ranked.map((r) => r.id)}
-      />
-    </section>
+    <Rail
+      title={isPersonalized ? 'Picked for you' : `Good first choices in ${city}`}
+      about={
+        isPersonalized
+          ? 'Based on what you open and save on this device.'
+          : 'Well rated, from different kitchens and price ranges.'
+      }
+      surface="for-your-tastes"
+      restaurants={ranked}
+    />
   )
 }

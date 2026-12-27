@@ -1,5 +1,6 @@
+import { SITE_URL } from '@/lib/siteUrl'
 import type { Metadata, Viewport } from 'next'
-import { DM_Sans, Spectral } from 'next/font/google'
+import { Big_Shoulders, Public_Sans } from 'next/font/google'
 import './globals.css'
 import Navigation from '@/components/Navigation'
 import Footer from '@/components/Footer'
@@ -7,50 +8,27 @@ import BottomNav from '@/components/BottomNav'
 import SignInModalHost from '@/components/auth/SignInModalHost'
 import CollectionsSync from '@/components/CollectionsSync'
 
-/**
- * Fonts are loaded via `next/font/google` so they're self-hosted and
- * preloaded rather than pulled in via a render-blocking CSS @import.
- * The `variable` CSS custom properties are referenced from inline
- * `fontFamily` styles across the tree (see globals.css + the numerous
- * `var(--font-dm-sans)` / `var(--font-spectral)` references).
- */
-const dmSans = DM_Sans({
+/** Self-hosted by next/font; globals.css maps these to --font-heading and --font-body. */
+const bigShoulders = Big_Shoulders({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  variable: '--font-dm-sans',
+  variable: '--font-big-shoulders',
   display: 'swap',
 })
-
-/**
- * Spectral is used for h1/h2/h3 only — weight 400/500/700 covers every
- * actual use (regular, medium, bold). We also include `italic` for
- * future editorial pull-quotes; without it, any `font-italic` style
- * triggers browser-synthesized faux italic (skewed, no true optical
- * correction) — flagged by typography specialist in v2 sweep.
- */
-const spectral = Spectral({
+const publicSans = Public_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '700'],
-  style: ['normal', 'italic'],
-  variable: '--font-spectral',
+  variable: '--font-public-sans',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
-  // metadataBase makes relative OG/Twitter image URLs resolve to absolute
-  // URLs (crawlers reject relative image paths). Falls back to the
-  // Vercel-injected VERCEL_URL (preview deployments) then localhost for
-  // local dev; production always sets NEXT_PUBLIC_SITE_URL.
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-  ),
+  // Makes relative OG/Twitter image URLs absolute; crawlers reject relative ones.
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Gastronome — Every Restaurant Rating in One Place',
+    default: 'Gastronome: what every restaurant is known for',
     template: '%s · Gastronome',
   },
   description:
-    'Compare Google, Yelp, The Infatuation, and Michelin ratings side by side. Like Rotten Tomatoes, but for food.',
+    'See what people actually order at a restaurant, what Google and Yelp think of it on one scale, and which awards it holds.',
   keywords:
     'restaurant ratings, restaurant reviews, Google rating, Yelp rating, Michelin stars, Infatuation, dining, food',
   authors: [{ name: 'Gastronome' }],
@@ -60,26 +38,17 @@ export const metadata: Metadata = {
     statusBarStyle: 'default',
   },
   openGraph: {
-    title: 'Gastronome — Every Restaurant Rating in One Place',
+    title: 'Gastronome: what every restaurant is known for',
     description:
-      'Compare Google, Yelp, The Infatuation, and Michelin ratings side by side. Like Rotten Tomatoes, but for food.',
+      'See what people actually order at a restaurant, what Google and Yelp think of it on one scale, and which awards it holds.',
     type: 'website',
     locale: 'en_US',
-    images: [
-      {
-        url: '/og.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Gastronome',
-      },
-    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Gastronome — Every Restaurant Rating in One Place',
+    title: 'Gastronome: what every restaurant is known for',
     description:
-      'Compare Google, Yelp, The Infatuation, and Michelin ratings side by side. Like Rotten Tomatoes, but for food.',
-    images: ['/og.jpg'],
+      'See what people actually order at a restaurant, what Google and Yelp think of it on one scale, and which awards it holds.',
   },
 }
 
@@ -87,7 +56,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#FFFEFB',
+  themeColor: '#FFBF3F',
 }
 
 export default function RootLayout({
@@ -98,10 +67,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased scroll-smooth ${dmSans.variable} ${spectral.variable}`}
+      className={`h-full antialiased scroll-smooth ${bigShoulders.variable} ${publicSans.variable}`}
     >
       <body
-        style={{ fontFamily: 'var(--font-body)' }}
         className="min-h-screen flex flex-col"
       >
         {/* Skip-to-content link for keyboard users — visible only on focus.

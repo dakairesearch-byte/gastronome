@@ -18,14 +18,11 @@
  *                                           //   to fake, so it's higher-quality signal)
  *
  * Source-of-truth: the scorer does NOT re-scrape Google. It reads chip
- * rows already written by scrapeGoogleReviewsBulk.ts
- * (scrapeReviewsAndChipsOnce persists chips on the same page load that
- * scrapes reviews — zero extra Google traffic). Review-body mentions
+ * rows already written by scrapeChips.ts. Review-body mentions
  * come from external_reviews.text, caption mentions come from
  * restaurant_videos.caption.
  *
- * Output: writes to restaurant_top_dishes (same table computeTopDishes
- * uses). Per restaurant, up to MAX_TOP chip-derived dishes ordered by
+ * Output: writes to restaurant_top_dishes. Per restaurant, up to MAX_TOP chip-derived dishes ordered by
  * score. tier = 'menu_anchored' when anchored, 'rollup_fallback' when
  * chip stands on its own.
  *
@@ -35,26 +32,10 @@
  *   npx tsx scripts/computeTopDishesFromChips.ts --sample=10 --verbose
  *   npx tsx scripts/computeTopDishesFromChips.ts --restaurant <id>
  */
-import { createClient } from '@supabase/supabase-js'
-import * as fs from 'fs'
-import * as path from 'path'
+import { loadEnv, supabaseFor } from './lib/env'
 
-// ---------------- Env loading ----------------
-const envPath = path.join(process.cwd(), '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
-  }
-}
-const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPA_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-if (!SUPA_URL || !SUPA_KEY) {
-  console.error('Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in .env.local')
-  process.exit(1)
-}
-const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+loadEnv()
+const sb = supabaseFor('read') // prefers the service-role key, which --write needs
 
 // ---------------- CLI ----------------
 const argMap = Object.fromEntries(
@@ -69,7 +50,7 @@ const VERBOSE = argMap.verbose === 'true'
 const MAX_TOP = parseInt(argMap.topN || '8', 10)
 const RESTAURANT_ID = argMap.restaurant || null
 
-// ---------------- Normalization (mirrors computeTopDishes.ts) ----------------
+// ---------------- Normalization ----------------
 const STOP_WORDS = new Set([
   'the','a','an','of','and','or','to','at','in','on','for','with','by','from',
   'as','is','it','be','very','just','more','too','so','my','our','your','their',
@@ -187,8 +168,7 @@ type VideoRow = {
 
 // Cuisine signatures: when a chip matches a cuisine's canonical dish
 // list, we grant the "cuisine_signature" anchor tier even if no actual
-// menu item matches. Keys/values copied from computeTopDishes.ts —
-// deliberately not imported so this script can evolve independently.
+// menu item matches.
 const CUISINE_SIGNATURES: Record<string, string[]> = {
   'Pizza':        ['pizza','margherita','pepperoni pizza','pie','slice'],
   'Steak':        ['steak','ribeye','filet mignon','new york strip','porterhouse','tomahawk','wagyu'],
@@ -402,14 +382,15 @@ function countMentions(text: string | null, chipKeyword: string): number {
 async function loadAll<T>(
   table: string,
   select: string,
-  filter?: (q: ReturnType<typeof sb.from>) => ReturnType<typeof sb.from>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  filter?: (q: any) => any
 ): Promise<T[]> {
   const out: T[] = []
   let from = 0
   const PAGE = 1000
   while (true) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let q: any = sb.from(table).select(select)
+    let q: any = sb.from(table).select(select).order('id')
     if (filter) q = filter(q)
     const { data, error } = await q.range(from, from + PAGE - 1)
     if (error) throw error
@@ -714,21 +695,8 @@ async function main() {
   }
   console.log(`  updated ${chipWrote}/${chipUpdates.length} chip rows`)
 
-  // Write restaurant_top_dishes rows — scoped to restaurants this run
-  // updated (so we don't blow away tier-1 results from computeTopDishes
-  // for restaurants with no chip data yet).
+  // Only restaurants with chips are rewritten; the rest keep the dishes they have.
   console.log(`[topDishesFromChips] writing ${outputRows.length} top-dish rows...`)
-  const restaurantIds = Array.from(new Set(outputRows.map((r) => r.restaurant_id)))
-  // Chunk the delete: .in() with ~1700 ids overflows PostgREST's URL limit,
-  // which silently fails the delete and makes every insert collide on
-  // uq_rtd_restaurant_displayname (the "wrote 0" bug).
-  for (let i = 0; i < restaurantIds.length; i += 100) {
-    const chunk = restaurantIds.slice(i, i + 100)
-    const { error: delErr } = await sb.from('restaurant_top_dishes')
-      .delete()
-      .in('restaurant_id', chunk)
-    if (delErr) console.warn(`  delete err [${i}]: ${delErr.message}`)
-  }
 
   const insertRows = outputRows.map((r) => ({
     restaurant_id: r.restaurant_id,
@@ -750,18 +718,43 @@ async function main() {
     computed_at: nowIso,
   }))
 
-  const BATCH = 500
-  let wrote = 0
-  for (let i = 0; i < insertRows.length; i += BATCH) {
-    const chunk = insertRows.slice(i, i + BATCH)
-    const { error } = await sb.from('restaurant_top_dishes').insert(chunk)
-    if (error) {
-      console.error(`  insert err [${i}]:`, error.message)
-    } else {
-      wrote += chunk.length
-    }
+  const rowsByRest = new Map<string, typeof insertRows>()
+  const seenNames = new Set<string>()
+  for (const row of insertRows) {
+    const key = `${row.restaurant_id}|${row.display_name.toLowerCase()}` // the table's unique key
+    if (seenNames.has(key)) continue
+    seenNames.add(key)
+    rowsByRest.set(row.restaurant_id, [...(rowsByRest.get(row.restaurant_id) ?? []), row])
   }
-  console.log(`[topDishesFromChips] wrote ${wrote}/${insertRows.length} top-dish rows`)
+  const ids = [...rowsByRest.keys()]
+  let wrote = 0
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50)
+    wrote += await replaceDishes(chunk, chunk.flatMap((id) => rowsByRest.get(id)!))
+  }
+  console.log(`[topDishesFromChips] wrote ${wrote} top-dish rows for ${ids.length} restaurants`)
+}
+
+/**
+ * Swap in new dishes for a few restaurants. The unique key is on
+ * lower(display_name), which an upsert cannot target, so this deletes and
+ * inserts, putting the old rows back if the insert fails.
+ */
+async function replaceDishes(restaurantIds: string[], rows: object[]): Promise<number> {
+  const table = () => sb.from('restaurant_top_dishes')
+  const old = await table().select('*').in('restaurant_id', restaurantIds)
+  if (old.error) throw new Error(`reading old dishes: ${old.error.message}`)
+  const removed = await table().delete().in('restaurant_id', restaurantIds)
+  if (removed.error) throw new Error(`removing old dishes: ${removed.error.message}`)
+  const added = await table().insert(rows)
+  if (added.error) {
+    const restored = old.data.length ? await table().insert(old.data) : { error: null }
+    throw new Error(
+      `saving dishes: ${added.error.message}; old rows ` +
+        (restored.error ? `NOT restored: ${restored.error.message}` : 'restored')
+    )
+  }
+  return rows.length
 }
 
 main().catch((e) => { console.error(e); process.exit(1) })

@@ -11,22 +11,23 @@ import { initCollectionsSync, teardownCollectionsSync } from '@/lib/collections'
  * sync for the whole app (individual BookmarkButtons no longer need to
  * each manage server sync).
  *
- * On sign-in: pulls server state into the cache (or migrates local data
- * up on first sign-in). On sign-out: clears the local cache so saves
- * don't leak across users on a shared device. All of this degrades to a
- * no-op if the user_* tables don't exist yet (migration not applied).
+ * On sign-in, and again when the connection returns: sends any waiting
+ * changes, then loads the server's copy. On sign-out: clears the local cache
+ * so saves don't leak across users on a shared device.
  */
 export default function CollectionsSync() {
   useEffect(() => {
     const supabase = createClient()
     let active = true
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
+    const syncIfSignedIn = async () => {
+      const { data } = await supabase.auth.getSession()
       const user = data.session?.user
-      if (user) void initCollectionsSync(supabase, user.id)
-    })
+      if (active && user) void initCollectionsSync(supabase, user.id)
+    }
+    window.addEventListener('online', syncIfSignedIn)
 
+    // Fires once on load with the current session, then on every change.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!active) return
       if (session?.user) void initCollectionsSync(supabase, session.user.id)
@@ -35,6 +36,7 @@ export default function CollectionsSync() {
 
     return () => {
       active = false
+      window.removeEventListener('online', syncIfSignedIn)
       try {
         listener?.subscription?.unsubscribe?.()
       } catch {

@@ -222,4 +222,116 @@ Entry format:
 
 **Blocking:** Nothing in BACKLOG.md — proactive hardening; the migration file sits unapplied pending this answer.
 
+**Status:** answered: Option A approved by owner 2026-12-27. Not yet applied: agents may not apply migrations here, so the owner runs it.
+
+---
+
+## 2026-12-24 — cleanup — Q-012
+
+**Context:** `profiles.is_critic` lets an account add restaurants. Any signed-in user can set it on their own profile, at sign-up or later, because the row policies check whose row it is and not which column changes. All 6 current accounts have it from an old sign-up bug; none has added a restaurant.
+
+**Question:** Apply `supabase/migrations/20261224000000_protect_is_critic.sql`?
+
+**Options:**
+  A) Apply it. Only the dashboard and service role can make a critic; the 6 accounts are reset. Tested on in-memory Postgres, not on the live database.
+  B) Drop the two "Critics can…" policies on `restaurants` instead. Smaller, but the badge stays self-service.
+  C) Leave it. Anyone who signs up can add fake restaurants.
+
+**Agent recommendation:** A, together with Q-011.
+
+**Blocking:** Opening sign-ups more widely.
+
+**Status:** answered: Option A approved by owner 2026-12-27. Not yet applied: agents may not apply migrations here, so the owner runs it.
+
+---
+
+## 2026-12-24 — cleanup — Q-013
+
+**Context:** Three bulk fixes to stored data, all free and all over the 50-row limit.
+
+**Question:** Which of these should run?
+
+**Options:**
+  A) Fill 12,045 missing video dates with `scripts/backfillVideoDates.sql`. 902 of 910 known dates agree to within a day. Changes the order of videos on restaurant pages; trending does not use the date.
+  B) Delete the 2,431 menu items (741 restaurants) with source `review-derived`. They were guessed from reviews, not read from menus, and are often wrong: General Tso's Chicken at Atomix. 1,093 ranked dishes borrow their names from them. Dish search already ignores these rows.
+  C) Re-rank dishes with `computeTopDishesFromChips.ts --write`, for the 1,586 restaurants with Google keywords. Puts scores on one scale. Run it after B. The Sunday job does this anyway once enabled.
+
+**Agent recommendation:** All three, in the order A, B, C.
+
+**Blocking:** Nothing.
+
+**Status:** answered: A and B approved by owner 2026-12-27 and run the same day (12,045 dates filled, 2,431 items deleted). C follows with the first Sunday job.
+
+---
+
+## 2026-12-24 — cleanup — Q-014
+
+**Context:** Two gaps in what visitors see. (1) 49 restaurants are flagged for removal, 25 of them closed for good, but only dish search and checklists hide them; city pages and Discover still list them. (2) 811 restaurants (24%) have a city such as Brooklyn, Queens or Miami Beach and do not appear under any of the 6 active cities; `design/proposals/city-rollup-2026-06-07.md` has the plan.
+
+**Question:** Hide flagged restaurants everywhere, and roll suburbs and boroughs up into their metro?
+
+**Options:**
+  A) Both.
+  B) Hide flagged restaurants only.
+  C) Neither.
+
+**Agent recommendation:** A. The nightly refresh will flag more closures, so (1) matters more once it runs.
+
+**Blocking:** Nothing.
+
+**Status:** answered: Option A approved by owner 2026-12-27. Done in code: `listedIn()` in `src/lib/metros.ts` is the one filter for both, used by every city query. No data was changed.
+
+---
+
+## 2026-12-24 — cleanup — Q-015
+
+**Context:** 47 restaurants have a `beli_score` from April and May 2026 with no record of where it came from. It counts toward their Gastronome Score. Beli has no API, and its terms ban scraping, storing its content and commercial use.
+
+**Question:** Keep or clear the 47 scores?
+
+**Options:**
+  A) Clear them and take Beli out of the score. Those 47 scores will change.
+  B) Keep them until Beli agrees to a partnership.
+
+**Agent recommendation:** A. The scores cannot be refreshed or sourced.
+
+**Blocking:** Nothing.
+
+**Status:** answered: Option A approved by owner 2026-12-27 and run the same day. The 47 scores are cleared and Beli is out of the score code. Backup with the owner.
+
+---
+
+## 2026-12-27 — lists — Q-016
+
+**Context:** Checklists and the Hit List record "been there" through `submit_verdict`, which allows 3 a day on restaurants with fewer than 5 verdicts. There are no verdicts yet, so that is every restaurant, and the fourth tick of the day fails.
+
+**Question:** Apply `supabase/migrations/20261227000000_uncap_been_there.sql`?
+
+**Options:**
+  A) Apply it. Ticks are unlimited; ratings, would-return and dish tags keep the limit of 3 a day. Tested on in-memory Postgres.
+  B) Leave it. The app now explains the limit, but a 113-place list takes 38 days to fill in.
+
+**Agent recommendation:** A. A tick carries no score, so it gives nothing to anyone gaming ratings.
+
+**Blocking:** Checklists being useful.
+
 **Status:** open
+
+---
+
+## 2026-12-27 — design — Q-017
+
+**Context:** Two reviews found the site looked generic, and that the score was hard to read. Two directions were mocked up.
+
+**Question:** Restyle the site?
+
+**Options:**
+  A) Edible skyline: each restaurant drawn as a skyline of its dishes, grown from the logo.
+  B) Order ticket: each restaurant as a kitchen ticket.
+  C) Keep the current look.
+
+**Agent recommendation:** A.
+
+**Blocking:** Nothing.
+
+**Status:** answered: Option A approved by owner 2026-12-27, with the six review fixes. Rules in `design/README.md`.

@@ -1,4 +1,4 @@
--- PENDING APPROVAL — Q-011 in QUESTIONS.md. Do not apply until answered.
+-- Approved 2026-12-27 (Q-011 in QUESTIONS.md). Not yet applied: the owner runs it.
 --
 -- Defense-in-depth: strip non-CRUD table privileges from the API roles.
 -- Supabase's platform-default grants give anon and authenticated ALL on

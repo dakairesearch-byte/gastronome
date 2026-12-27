@@ -29,27 +29,14 @@
  *   npx tsx scripts/weeklyMoversDigest.ts --send        # write files + send email
  *   npx tsx scripts/weeklyMoversDigest.ts --week=2026-W23  # specific ISO week
  */
-import { createClient } from '@supabase/supabase-js'
+import { loadEnv, supabaseFor } from './lib/env'
 import * as fs from 'fs'
 import * as path from 'path'
 
 // ─── Env loading (.env.local, matching existing TS script convention) ────────
 const ROOT = process.cwd()
-const envPath = path.join(ROOT, '.env.local')
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^"|"$/g, '')
-  }
-}
-
-const SUPA_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-if (!SUPA_URL || !SUPA_KEY) {
-  console.error('[weeklyDigest] Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY')
-  process.exit(1)
-}
-const sb = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } })
+loadEnv()
+const sb = supabaseFor('read') // prefers the service-role key, which --write needs
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
 const args = Object.fromEntries(

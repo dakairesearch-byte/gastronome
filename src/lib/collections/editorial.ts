@@ -1,3 +1,5 @@
+import { listedIn } from '@/lib/metros'
+
 /**
  * Editorial collection definitions — the single source of truth.
  *
@@ -252,9 +254,7 @@ export function applyEditorialFilter<
   Q extends { ilike: any; gt: any; eq: any; gte: any; lte: any; or: any },
 >(query: Q, filter: EditorialFilter, opts: { city?: string } = {}): Q {
   let q: Q = query
-  if (opts.city) {
-    q = q.ilike('city', opts.city)
-  }
+  q = listedIn(q, opts.city ?? [])
   if (filter.kind === 'cuisine') {
     return q.ilike('cuisine', filter.value)
   }

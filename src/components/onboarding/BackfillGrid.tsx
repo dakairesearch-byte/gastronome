@@ -16,6 +16,7 @@
  *   - No variable-ratio reward schedule.
  */
 
+import { listedIn } from '@/lib/metros'
 import { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { Check, Loader2, MapPin } from 'lucide-react'
@@ -65,13 +66,14 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
     let active = true
     ;(async () => {
       if (!city) return
-      const { data } = await supabase
-        .from('restaurants')
-        .select(
-          'id, name, cuisine, photo_url, google_photo_url, yelp_photo_url, image_url, photo_urls, website_photo_url'
-        )
-        .eq('city', city)
-        .eq('flagged_for_removal', false)
+      const { data } = await listedIn(
+        supabase
+          .from('restaurants')
+          .select(
+            'id, name, cuisine, photo_url, google_photo_url, yelp_photo_url, image_url, photo_urls, website_photo_url'
+          ),
+        city
+      )
         .order('google_review_count', { ascending: false, nullsFirst: false })
         .limit(24)
       if (!active) return
@@ -134,11 +136,9 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
       {/* Header */}
       <div className="text-center mb-6">
         <p
-          className="text-[10px] uppercase mb-3"
+          className="text-xs mb-3"
           style={{
             color: 'var(--color-accent)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.16em',
             fontWeight: 600,
           }}
         >
@@ -146,13 +146,6 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
         </p>
         <h2
           className="text-2xl sm:text-3xl"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-            letterSpacing: '-0.01em',
-            lineHeight: 1.25,
-          }}
         >
           Been anywhere here?
         </h2>
@@ -160,7 +153,6 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
           className="text-sm mt-2 max-w-sm mx-auto"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 400,
             lineHeight: 1.6,
           }}
@@ -190,7 +182,7 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
                 onClick={() => toggleRestaurant(r.id)}
                 aria-pressed={on}
                 disabled={submitting}
-                className="relative overflow-hidden rounded-sm transition-all focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
+                className="relative overflow-hidden transition-all focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-60"
                 style={{
                   aspectRatio: '1 / 1',
                   border: on
@@ -224,8 +216,8 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
                   }}
                 >
                   <span
-                    className="text-white text-[10px] leading-tight line-clamp-2 text-left w-full"
-                    style={{ fontFamily: 'var(--font-body)', fontWeight: 500 }}
+                    className="text-white text-xs leading-tight line-clamp-2 text-left w-full"
+                    style={{ fontWeight: 500 }}
                   >
                     {r.name}
                   </span>
@@ -234,7 +226,7 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
                 {on && (
                   <div
                     className="absolute inset-0 flex items-center justify-center"
-                    style={{ backgroundColor: 'rgba(142, 59, 70, 0.25)' }}
+                    style={{ backgroundColor: 'var(--color-sky-soft)' }}
                     aria-hidden="true"
                   >
                     <div
@@ -253,7 +245,7 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
         /* No restaurants for this city — show an empty-state so the step isn't
            just a blank pane. The user can still skip. */
         <div
-          className="py-8 text-center rounded-sm"
+          className="py-8 text-center "
           style={{
             backgroundColor: 'var(--color-background)',
             border: '1px solid var(--color-border)',
@@ -267,7 +259,7 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
           />
           <p
             className="text-sm"
-            style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+            style={{ color: 'var(--color-text-secondary)' }}
           >
             No restaurants found — you can log visits from any restaurant page.
           </p>
@@ -282,11 +274,9 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
             type="button"
             onClick={handleLog}
             disabled={submitting}
-            className="inline-flex items-center justify-center gap-2 w-full max-w-xs px-6 py-3 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-2 w-full max-w-xs px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
               backgroundColor: 'var(--color-action)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.14em',
               fontWeight: 500,
               minHeight: 44,
             }}
@@ -313,7 +303,6 @@ export default function BackfillGrid({ city, supabase, onDone }: BackfillGridPro
           className="text-xs transition-opacity hover:opacity-70 disabled:opacity-40"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             minHeight: 44,
             display: 'inline-flex',
             alignItems: 'center',

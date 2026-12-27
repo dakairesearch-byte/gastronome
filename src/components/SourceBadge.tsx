@@ -13,7 +13,6 @@ const sourceSeed: Record<string, string> = {
   google: '#1a73e8',
   yelp: '#d32323',
   infatuation: '#e8590c',
-  beli: '#7c3aed',
 }
 
 function seedStyle(seed: string) {
@@ -65,7 +64,7 @@ export default function SourceBadge({ source, compact = false }: SourceBadgeProp
       title={source.label}
       aria-label={ariaLabel}
     >
-      <span className="text-xs font-bold uppercase" aria-hidden="true">{source.icon}</span>
+      <span className="text-xs font-bold" aria-hidden="true">{source.icon}</span>
       {!compact && (
         <span className="text-xs font-medium opacity-90" aria-hidden="true">
           {source.label}
@@ -88,7 +87,7 @@ export default function SourceBadge({ source, compact = false }: SourceBadgeProp
           (non-compact) and full context via aria-label. */}
       {showTooltip && hasCount && (
         <span
-          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 text-white text-xs rounded-lg whitespace-nowrap shadow-lg pointer-events-none z-10"
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1 text-white text-xs whitespace-nowrap pointer-events-none z-10"
           style={{ backgroundColor: 'var(--color-secondary)' }}
         >
           {source.reviewCount!.toLocaleString()} {source.reviewCount === 1 ? 'review' : 'reviews'}

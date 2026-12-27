@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { X, Loader2, MailCheck, AlertCircle, ArrowLeft } from 'lucide-react'
+import { LogoMark } from '@/components/Logo'
 import { createClient } from '@/lib/supabase/client'
 import type { City } from '@/types/database'
 import OnboardingSteps from './OnboardingSteps'
@@ -385,11 +386,11 @@ export default function SignInModal({
       aria-modal="true"
       aria-labelledby="signin-modal-title"
       className="fixed inset-0 z-[100] flex items-center justify-center px-4 py-8 animate-[fadeIn_0.18s_ease-out]"
-      style={{ backgroundColor: 'rgba(28,28,28,0.55)', backdropFilter: 'blur(6px)' }}
+      style={{ backgroundColor: 'rgba(27, 33, 56, 0.6)' }}
     >
       <div
         ref={dialogRef}
-        className={`relative w-full ${maxW} rounded-sm shadow-2xl overflow-hidden transition-all`}
+        className={`relative w-full ${maxW} overflow-hidden transition-all`}
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -402,7 +403,7 @@ export default function SignInModal({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="absolute top-4 right-4 p-1.5 rounded-sm transition-colors hover:bg-gray-100 z-10"
+            className="absolute top-4 right-4 p-1.5 transition-colors hover:bg-gray-100 z-10"
             style={{ color: 'var(--color-text-secondary)' }}
           >
             <X size={18} />
@@ -412,89 +413,22 @@ export default function SignInModal({
         {/* ── Auth phase ── */}
         {phase === 'auth' && (
           <>
-            <div
-              className="relative px-8 pt-12 pb-6 text-center"
-              style={{
-                backgroundColor: 'var(--color-surface)',
-                borderBottom: '1px solid var(--color-border)',
-              }}
-            >
-              <div
-                aria-hidden
-                className="absolute inset-0 opacity-[0.14] pointer-events-none"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(circle, var(--color-accent) 1px, transparent 1px)',
-                  backgroundSize: '22px 22px',
-                }}
-              />
-              <div className="relative">
-                <div
-                  className="w-12 h-12 mx-auto rounded-sm flex items-center justify-center text-white shadow-sm mb-4"
-                  style={{
-                    backgroundColor:
-                      mode === 'signup' ? 'var(--color-accent)' : 'var(--color-primary)',
-                    fontFamily: 'var(--font-heading)',
-                    fontWeight: 500,
-                    fontSize: '20px',
-                  }}
-                  aria-hidden="true"
-                >
-                  G
-                </div>
-                {/* Mode pill so users see the state change beyond just the button label (bug #20). */}
-                {!awaitingConfirmation && (
-                  <p
-                    className="text-[10px] uppercase tracking-[0.24em] mb-2"
-                    style={{
-                      color:
-                        mode === 'signup'
-                          ? 'var(--color-accent)'
-                          : 'var(--color-primary)',
-                      fontFamily: 'var(--font-body)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {mode === 'signin'
-                      ? 'Sign in'
-                      : mode === 'signup'
-                      ? 'New account'
-                      : 'Password reset'}
-                  </p>
-                )}
-                <h2
-                  id="signin-modal-title"
-                  className="text-3xl"
-                  style={{
-                    color: 'var(--color-text)',
-                    fontFamily: 'var(--font-heading)',
-                    fontWeight: 400,
-                    letterSpacing: '-0.01em',
-                  }}
-                >
-                  {headingTitle}
-                </h2>
-                <p
-                  className="mt-2 text-sm"
-                  style={{
-                    color: 'var(--color-text-secondary)',
-                    fontFamily: 'var(--font-body)',
-                    fontWeight: 300,
-                  }}
-                >
-                  {headingSub}
-                </p>
-              </div>
+            <div className="px-6 sm:px-8 pt-8 pb-6" style={{ backgroundColor: 'var(--color-sky)' }}>
+              <LogoMark size={44} />
+              <h2 id="signin-modal-title" className="mt-4 text-5xl leading-[0.95]">
+                {headingTitle}
+              </h2>
+              <p className="mt-2">{headingSub}</p>
             </div>
 
             <div
-              className="px-8 py-7 overflow-y-auto"
+              className="px-6 sm:px-8 py-7 overflow-y-auto"
               style={{ maxHeight: 'calc(90vh - 220px)' }}
             >
               {awaitingConfirmation ? (
                 <div className="text-center">
                   <div
-                    className="inline-flex items-center justify-center w-12 h-12 rounded-sm mb-4"
+                    className="inline-flex items-center justify-center w-12 h-12 mb-4"
                     style={{ backgroundColor: 'var(--color-background)' }}
                   >
                     <MailCheck size={22} style={{ color: 'var(--color-primary)' }} />
@@ -503,7 +437,6 @@ export default function SignInModal({
                     className="text-sm"
                     style={{
                       color: 'var(--color-text-secondary)',
-                      fontFamily: 'var(--font-body)',
                     }}
                   >
                     We sent a confirmation link to{' '}
@@ -514,12 +447,11 @@ export default function SignInModal({
                   {error && (
                     <div
                       role="alert"
-                      className="mt-4 p-3 text-sm rounded-sm border flex items-start gap-2 text-left"
+                      className="mt-4 p-3 text-sm border flex items-start gap-2 text-left"
                       style={{
                         backgroundColor: '#fdf2f2',
                         borderColor: '#f5c2c2',
                         color: '#9c2a2a',
-                        fontFamily: 'var(--font-body)',
                       }}
                     >
                       <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
@@ -532,7 +464,6 @@ export default function SignInModal({
                       role="status"
                       style={{
                         color: 'var(--color-primary)',
-                        fontFamily: 'var(--font-body)',
                         fontWeight: 500,
                       }}
                     >
@@ -543,11 +474,9 @@ export default function SignInModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="mt-6 inline-block px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
+                    className="mt-6 inline-block px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90"
                     style={{
-                      backgroundColor: 'var(--color-primary)',
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.12em',
+                      backgroundColor: 'var(--color-action)',
                       fontWeight: 500,
                     }}
                   >
@@ -562,7 +491,6 @@ export default function SignInModal({
                       className="inline-flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
                       style={{
                         color: 'var(--color-primary)',
-                        fontFamily: 'var(--font-body)',
                         fontWeight: 500,
                       }}
                     >
@@ -579,7 +507,6 @@ export default function SignInModal({
                       className="inline-flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80"
                       style={{
                         color: 'var(--color-text-secondary)',
-                        fontFamily: 'var(--font-body)',
                       }}
                     >
                       <ArrowLeft size={13} />
@@ -590,7 +517,7 @@ export default function SignInModal({
               ) : mode === 'forgot' && resetSent ? (
                 <div className="text-center">
                   <div
-                    className="inline-flex items-center justify-center w-12 h-12 rounded-sm mb-4"
+                    className="inline-flex items-center justify-center w-12 h-12 mb-4"
                     style={{ backgroundColor: 'var(--color-background)' }}
                   >
                     <MailCheck size={22} style={{ color: 'var(--color-primary)' }} />
@@ -599,7 +526,6 @@ export default function SignInModal({
                     className="text-sm"
                     style={{
                       color: 'var(--color-text-secondary)',
-                      fontFamily: 'var(--font-body)',
                     }}
                   >
                     If an account exists for{' '}
@@ -613,10 +539,8 @@ export default function SignInModal({
                       setResetSent(false)
                       setError('')
                     }}
-                    className="mt-6 inline-flex items-center gap-1.5 px-6 py-2.5 text-xs uppercase rounded-sm border transition-colors hover:bg-gray-50"
+                    className="mt-6 inline-flex items-center gap-1.5 px-6 min-h-[48px] text-base font-semibold border transition-colors hover:bg-gray-50"
                     style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.12em',
                       fontWeight: 500,
                       color: 'var(--color-text)',
                       borderColor: 'var(--color-border)',
@@ -631,12 +555,11 @@ export default function SignInModal({
                   {error && (
                     <div
                       role="alert"
-                      className="mb-4 p-3 text-sm rounded-sm border flex items-start gap-2"
+                      className="mb-4 p-3 text-sm border flex items-start gap-2"
                       style={{
                         backgroundColor: '#fdf2f2',
                         borderColor: '#f5c2c2',
                         color: '#9c2a2a',
-                        fontFamily: 'var(--font-body)',
                       }}
                     >
                       <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
@@ -644,22 +567,19 @@ export default function SignInModal({
                     </div>
                   )}
 
-                  {/* OAuth row — hidden on forgot-password since it doesn't apply. */}
-                  {mode !== 'forgot' && (
+                  {/* Shown once Google sign-in is switched on in Supabase; until
+                      then it would end in an error page. */}
+                  {mode !== 'forgot' && process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1' && (
                     <>
-                      {/* Guard: only render when NEXT_PUBLIC_GOOGLE_AUTH=1.
-                          Prevents raw-JSON 400 until the provider is enabled
-                          (onboarding-01). See gate5-auth-ops/RUNBOOK.md Step 4. */}
-                      {process.env.NEXT_PUBLIC_GOOGLE_AUTH === '1' && <button
+                      <button
                         type="button"
                         onClick={handleGoogle}
                         disabled={oauthLoading || loading}
-                        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-sm border transition-colors hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 border transition-colors hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
                         style={{
                           backgroundColor: 'var(--color-surface)',
                           borderColor: 'var(--color-border)',
                           color: 'var(--color-text)',
-                          fontFamily: 'var(--font-body)',
                         }}
                       >
                         {oauthLoading ? (
@@ -670,27 +590,10 @@ export default function SignInModal({
                         <span className="text-sm font-medium">
                           Continue with Google
                         </span>
-                      </button>}
-                      <div className="flex items-center gap-3 my-5">
-                        <span
-                          className="flex-1 h-px"
-                          style={{ backgroundColor: 'var(--color-border)' }}
-                        />
-                        <span
-                          className="text-[10px] uppercase"
-                          style={{
-                            color: 'var(--color-text-secondary)',
-                            fontFamily: 'var(--font-body)',
-                            letterSpacing: '0.2em',
-                          }}
-                        >
-                          or
-                        </span>
-                        <span
-                          className="flex-1 h-px"
-                          style={{ backgroundColor: 'var(--color-border)' }}
-                        />
-                      </div>
+                      </button>
+                      <p className="my-4 text-center" style={{ color: 'var(--color-text-secondary)' }}>
+                        or
+                      </p>
                     </>
                   )}
 
@@ -760,11 +663,10 @@ export default function SignInModal({
                                   setError('')
                                   setPassword('')
                                 }}
-                                className="text-[11px] normal-case tracking-normal transition-opacity hover:opacity-80"
+                                className="text-xs normal-case transition-opacity hover:opacity-80"
                                 style={{
                                   color: 'var(--color-primary)',
                                   fontWeight: 500,
-                                  letterSpacing: '0',
                                 }}
                               >
                                 Forgot password?
@@ -775,6 +677,7 @@ export default function SignInModal({
                       >
                         <input
                           type="password"
+                          aria-label="Password"
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           required
@@ -838,11 +741,9 @@ export default function SignInModal({
                     <button
                       type="submit"
                       disabled={loading || oauthLoading}
-                      className="w-full py-3 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      className="w-full min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       style={{
-                        backgroundColor: 'var(--color-primary)',
-                        fontFamily: 'var(--font-body)',
-                        letterSpacing: '0.16em',
+                        backgroundColor: 'var(--color-action)',
                         fontWeight: 500,
                       }}
                     >
@@ -866,7 +767,6 @@ export default function SignInModal({
                       className="text-center text-xs mt-4"
                       style={{
                         color: 'var(--color-text-secondary)',
-                        fontFamily: 'var(--font-body)',
                         lineHeight: 1.5,
                       }}
                     >
@@ -904,7 +804,6 @@ export default function SignInModal({
                       className="w-full text-center text-sm mt-6 inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-80"
                       style={{
                         color: 'var(--color-text-secondary)',
-                        fontFamily: 'var(--font-body)',
                       }}
                     >
                       <ArrowLeft size={13} />
@@ -915,7 +814,6 @@ export default function SignInModal({
                       className="text-center text-sm mt-6"
                       style={{
                         color: 'var(--color-text-secondary)',
-                        fontFamily: 'var(--font-body)',
                       }}
                     >
                       {mode === 'signin' ? (
@@ -984,7 +882,6 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--color-border)',
   borderRadius: '2px',
   color: 'var(--color-text)',
-  fontFamily: 'var(--font-body)',
   fontSize: '16px',
 }
 
@@ -998,11 +895,9 @@ function Field({
   return (
     <label className="block">
       <span
-        className="block text-xs uppercase mb-1.5"
+        className="block text-xs mb-1.5"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
-          letterSpacing: '0.1em',
           fontWeight: 500,
         }}
       >

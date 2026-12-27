@@ -2,7 +2,7 @@
 
 Gastronome aggregates restaurant reviews and accolades from multiple
 sources — Google Places, Michelin Guide, Eater 38, James Beard Foundation,
-The Infatuation, Yelp, Beli, and social video (TikTok/Instagram) — into a
+The Infatuation, Yelp, and social video (TikTok/Instagram) — into a
 single per-restaurant profile with unified ratings, trending scores, and
 curated editorial collections. The app surfaces this data through city
 pages, an explore/search experience, and a social layer (reviews,
@@ -16,7 +16,7 @@ bookmarks, collections).
 
 | Layer      | Tech                                                        |
 |------------|-------------------------------------------------------------|
-| Framework  | Next.js 16.2 (App Router), React 19, TypeScript 5          |
+| Framework  | Next.js 16.5 (App Router), React 19, TypeScript 5          |
 | Styling    | Tailwind CSS v4, CSS custom properties (`globals.css`)      |
 | Backend    | Supabase (PostgREST + Auth + Storage)                       |
 | Testing    | Vitest, Playwright                                          |
@@ -70,16 +70,18 @@ Source of truth: `src/types/database.ts`. Key tables:
 
 ## Pipeline scripts (`scripts/`)
 
-| Script                       | Purpose                                                     |
-|------------------------------|-------------------------------------------------------------|
-| `enrichWithGooglePlaces.ts`  | Enriches restaurants via Google Places API (photos, ratings, coords). Rate-limited at 100ms/req. |
-| `seedRestaurants.ts`         | Seeds restaurants from a JSON fixture into Supabase.        |
-| `wipeRestaurants.ts`         | Wipes restaurant data (preserves profiles and follows).     |
-| `enrich.sh`                  | Shell wrapper around enrichWithGooglePlaces with inline Supabase + Google API keys. |
-| `seed.sh`                    | Shell wrapper for seedRestaurants, reads from `gastronome-seed-data-with-accolades.json`. |
-| `fix-cuisine.sh`             | Re-enriches cuisine field for restaurants via Google Places. |
+`scripts/README.md` lists every script, what it costs and how to undo it. The
+ones that matter most:
 
-Run TS scripts with: `npx tsx scripts/<name>.ts`
+| Script                          | Purpose                                                  |
+|---------------------------------|----------------------------------------------------------|
+| `refreshGoogle.ts`              | Ratings, hours, contact details and closures from Google, within the free monthly calls. |
+| `computeTopDishesFromChips.ts`  | Ranks dishes from stored mentions.                       |
+| `scrapeMenusV101.ts`            | Reads menus from restaurant websites.                    |
+| `healthCheck.ts`                | Fails when the nightly refresh has stopped working.      |
+
+Run TS scripts with: `npx tsx scripts/<name>.ts`. Most only report until you
+add `--write`.
 
 ---
 
@@ -101,9 +103,15 @@ Run TS scripts with: `npx tsx scripts/<name>.ts`
 - **Some pipeline scripts may live in git stash.** `git reset --hard
   origin/main` will delete untracked scripts that were stashed but never
   committed. Check `git stash list` before resetting.
-- **Shell wrappers contain inline secrets.** The `.sh` scripts in
-  `scripts/` embed Supabase service-role keys and Google API keys
-  directly. Do not commit new secrets; move them to env vars.
+- **The repo is public.** Old commits hold a Supabase service-role key and a
+  Google key. Never use them, and never commit a new secret; settings come
+  from env vars.
+- **Cities are metros.** `restaurants.city` holds the real town (Brooklyn,
+  Oakland). Filter by city only through `listedIn()` in `src/lib/metros.ts`,
+  which covers the whole metro and leaves out closed restaurants.
+- **Dish names are noisy.** `restaurant_top_dishes` also holds phrases such as
+  "gracious staff". Show dishes only through `src/lib/dishes.ts`.
+- **No Beli data.** Its terms forbid using it; the old scores were cleared.
 
 ---
 
@@ -127,17 +135,19 @@ Run TS scripts with: `npx tsx scripts/<name>.ts`
 ```
 src/
 ├── app/            # Next.js App Router pages and API routes
-├── components/     # React components (cards/, auth/, brands/, explore/, search/, home/)
+├── components/     # React components (skyline/, restaurant/, discover/, home/, auth/, …)
 ├── lib/            # Shared utilities
 │   ├── supabase/   # Client, server, middleware, pagination helpers
 │   ├── ranking/    # Trending algorithm (trending.ts, weights.ts)
 │   ├── google/     # Google Places API client (places.ts)
-│   ├── hooks/      # Custom hooks (useAuthUser.ts)
-│   ├── restaurant.ts  # Photo URL fallback chain, cuisine display helpers
-│   ├── format.ts      # Rating/count formatters
-│   └── collections.ts # localStorage-backed favorites/collections
+│   ├── hooks/      # Custom hooks (useDiscoverResults.ts, useDishes.ts, …)
+│   ├── score.ts       # The Gastronome Score
+│   ├── dishes.ts      # Which dish names to show, and in what order
+│   ├── metros.ts      # Towns to metro areas, and the city filter
+│   └── collections.ts # Saves and lists: a local copy synced through an outbox
 ├── types/          # database.ts (Supabase generated types + manual additions)
-scripts/            # Data pipeline scripts (enrich, seed, wipe)
+design/             # README.md has the rules of the look; proposals/
+scripts/            # Data pipeline scripts; see scripts/README.md
 supabase/
 └── migrations/     # SQL migrations (001_aggregator_pivot through 20260415)
 public/

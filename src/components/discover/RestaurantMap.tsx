@@ -8,6 +8,12 @@ import StaticMapTile from '@/components/StaticMapTile'
 import { gastronomeScore } from '@/lib/score'
 import { Restaurant } from '@/types/database'
 
+declare global {
+  interface Window {
+    google?: { maps?: any }
+  }
+}
+
 export interface MapBounds {
   north: number
   south: number
@@ -24,7 +30,7 @@ interface RestaurantMapProps {
   /**
    * Fires (debounced) whenever the user finishes panning/zooming the map.
    * Used by DiscoverMapView to enable a "Search this area" affordance only
-   * after the viewport actually moves (Beli behavior). Optional — older
+   * after the viewport actually moves. Optional — older
    * callers (the W3 split-pane) don't pass it and keep working.
    */
   onBoundsChange?: (b: MapBounds) => void
@@ -221,7 +227,7 @@ export default function RestaurantMap({
       streetViewControl: false,
       fullscreenControl: false,
       clickableIcons: false,
-      gestureHandling: 'greedy', // one-finger pan on mobile (Beli-style full map)
+      gestureHandling: 'greedy', // one-finger pan on mobile
     })
 
     // Emit a debounced bounds-change on idle (after pan/zoom settles). Attached
@@ -394,7 +400,7 @@ export default function RestaurantMap({
           <button
             type="button"
             onClick={handleSearchArea}
-            className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:opacity-90"
+            className="pointer-events-auto inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
             style={{ backgroundColor: 'var(--color-action)' }}
           >
             <Search size={15} />
@@ -418,7 +424,7 @@ export default function RestaurantMap({
             type="button"
             onClick={handleNearMe}
             aria-label="Center map on my location"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md transition hover:opacity-90"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white transition hover:opacity-90"
             style={{ color: 'var(--color-action)' }}
           >
             <Crosshair size={20} />

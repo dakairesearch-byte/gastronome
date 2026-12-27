@@ -12,22 +12,22 @@ export default function DiscoverLoading() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-5">
         {/* Heading */}
         <div>
-          <div className="animate-shimmer h-9 w-48 rounded-lg mb-2" />
+          <div className="animate-shimmer h-9 w-48 mb-2" />
           <div className="animate-shimmer h-4 w-80 max-w-full rounded" />
         </div>
 
         {/* Persistent search input */}
-        <div className="animate-shimmer h-12 rounded-xl max-w-2xl" />
+        <div className="animate-shimmer h-12 max-w-2xl" />
 
         {/* Browse | Map segmented toggle */}
-        <div className="animate-shimmer h-9 w-44 rounded-lg" />
+        <div className="animate-shimmer h-9 w-44 " />
 
         {/* Card grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {Array.from({ length: 6 }).map((_, i) => (
             <div
               key={i}
-              className="rounded-2xl border overflow-hidden"
+              className="border overflow-hidden"
               style={{ borderColor: 'var(--color-border)' }}
             >
               <div className="animate-shimmer h-40 w-full" />

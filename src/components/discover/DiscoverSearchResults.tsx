@@ -1,68 +1,24 @@
 'use client'
 
 /**
- * DiscoverSearchResults — the search-results body of /discover (Reformulation
- * v2). Rendered by the shell whenever ?q= is non-empty, regardless of mode.
- *
- * It runs the SINGLE data engine (useDiscoverResults) scoped to the active
- * city + the typed query, then lays the hits out as THREE calm, grouped
- * sections rather than one undifferentiated firehose:
- *
- *   1. Restaurants  — RestaurantCard (compact) with the ConsensusMeter score.
- *   2. Dishes       — each dish links to its restaurant's profile.
- *   3. Neighborhoods — distinct neighborhoods that match the query, each
- *      linking back into Browse filtered to that neighborhood.
- *
- * The shell owns the search input + URL; this component only reads { query,
- * city } and self-fetches. It respects RESULT_CAP (the engine caps the
- * restaurant slice) and surfaces loading + empty states plainly.
- *
- * SHARED CONTRACT: default export
- *   DiscoverSearchResults({ query, city }: { query: string; city: string })
+ * What a search on Discover finds: dishes, restaurants and neighborhoods in the
+ * active city. Shown whenever ?q= is set, in either mode.
  */
 
 import { useMemo } from 'react'
 import Link from 'next/link'
-import { MapPin, Search, Utensils } from 'lucide-react'
+import { Search } from 'lucide-react'
+import MentionBar from '@/components/MentionBar'
+import RestaurantRow from '@/components/RestaurantRow'
+import SectionHeader from '@/components/SectionHeader'
+import { shortDishName } from '@/lib/dishes'
+import { describeRestaurant } from '@/lib/restaurant'
+import { gastronomeScore } from '@/lib/score'
 import RestaurantCard from '@/components/RestaurantCard'
 import EmptyState from '@/components/EmptyState'
 import { RestaurantCardSkeleton } from '@/components/LoadingSkeleton'
 import useDiscoverResults, { RESULT_CAP } from '@/lib/hooks/useDiscoverResults'
-import { DEFAULT_FILTERS, type SearchFilters } from '@/components/search/SearchFiltersSidebar'
-
-/* ------------------------------------------------------------------ */
-/*  Section heading — a calm hairline divider with an icon + label     */
-/* ------------------------------------------------------------------ */
-
-function SectionHeading({
-  icon: Icon,
-  label,
-  count,
-}: {
-  icon: typeof Utensils
-  label: string
-  count: number
-}) {
-  return (
-    <div className="flex items-center gap-2 pt-1">
-      <span
-        className="text-xs font-semibold flex items-center gap-1.5"
-        style={{ color: 'var(--color-text)' }}
-      >
-        <Icon size={13} style={{ color: 'var(--color-text-secondary)' }} />
-        {label}
-        <span className="font-normal" style={{ color: 'var(--color-text-secondary)' }}>
-          ({count})
-        </span>
-      </span>
-      <div className="h-px flex-1" style={{ backgroundColor: 'var(--color-border)' }} />
-    </div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/*  Component                                                          */
-/* ------------------------------------------------------------------ */
+import { DEFAULT_FILTERS, type SearchFilters } from '@/lib/discoverFilters'
 
 export default function DiscoverSearchResults({
   query,
@@ -118,7 +74,6 @@ export default function DiscoverSearchResults({
     return (
       <EmptyState
         icon={Search}
-        tone="attention"
         title="Nothing matches yet"
         description={`Nothing for “${trimmed}” in ${city}. Try a broader term, or check your spelling.`}
       />
@@ -126,133 +81,76 @@ export default function DiscoverSearchResults({
   }
 
   /* ---------------------------- results ---------------------------- */
-  const restaurantsCapped = restaurants.length >= RESULT_CAP
+  const mostMentions = Math.max(...dishes.map((d) => d.mention_count), 1)
+  // "Tacos" is a dish and "Carbone" a restaurant: lead with what matched more.
+  const dishesFirst = dishes.length > restaurants.length
+
+  const dishResults = dishes.length > 0 && (
+    <section key="dishes">
+      <SectionHeader
+        title={`Known for ${trimmed.toLowerCase()}`}
+        about="Matching dishes, by how often people mention them."
+      />
+      <ol className="grid lg:grid-cols-2 gap-x-12">
+        {dishes.map(({ restaurant, dish_name, mention_count }) => (
+          <li key={restaurant.id}>
+            <RestaurantRow
+              restaurantId={restaurant.id}
+              title={shortDishName(dish_name)}
+              score={gastronomeScore(restaurant)?.score}
+            >
+              <p>
+                <span className="font-semibold">{restaurant.name}</span>
+                <span style={{ color: 'var(--color-text-secondary)' }}>
+                  , {describeRestaurant(restaurant)}
+                </span>
+              </p>
+              <MentionBar mentions={mention_count} most={mostMentions} />
+            </RestaurantRow>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+
+  const restaurantResults = restaurants.length > 0 && (
+    <section key="restaurants">
+      <SectionHeader
+        title="Restaurants"
+        about={
+          restaurants.length >= RESULT_CAP
+            ? `The first ${RESULT_CAP} with a matching name, cuisine or neighborhood.`
+            : 'Matching by name, cuisine or neighborhood, best score first.'
+        }
+      />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {restaurants.map((r) => (
+          <RestaurantCard key={r.id} restaurant={r} />
+        ))}
+      </div>
+    </section>
+  )
 
   return (
-    <div className="space-y-6">
-      <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-        Results for{' '}
-        <span className="font-semibold" style={{ color: 'var(--color-text)' }}>
-          &ldquo;{trimmed}&rdquo;
-        </span>{' '}
-        in {city}
-      </p>
+    <div className="grid gap-14">
+      {dishesFirst ? [dishResults, restaurantResults] : [restaurantResults, dishResults]}
 
-      {/* 1 · Restaurants */}
-      {restaurants.length > 0 && (
-        <section className="space-y-3">
-          <SectionHeading icon={MapPin} label="Restaurants" count={restaurants.length} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {restaurants.map((r) => (
-              <RestaurantCard key={r.id} restaurant={r} variant="compact" />
-            ))}
-          </div>
-          {restaurantsCapped && (
-            <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-              Showing the top {RESULT_CAP} — refine your search to narrow this list.
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* 2 · Dishes — each links to its restaurant's profile */}
-      {dishes.length > 0 && (
-        <section className="space-y-3">
-          <SectionHeading icon={Utensils} label="Dishes" count={dishes.length} />
-          <div className="space-y-2.5">
-            {dishes.map((d, i) => (
-              <Link
-                key={`${d.restaurant.id}-${d.dish_name}-${i}`}
-                href={`/restaurants/${d.restaurant.id}`}
-                className="block rounded-lg border p-4 hover:shadow-md transition-shadow"
-                style={{
-                  backgroundColor: 'var(--color-surface)',
-                  borderColor: 'var(--color-border)',
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: 'var(--color-secondary)' }}
-                  >
-                    <Utensils size={18} style={{ color: 'var(--color-action)' }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p
-                        className="text-sm font-semibold truncate"
-                        style={{ color: 'var(--color-text)' }}
-                      >
-                        {d.dish_name}
-                      </p>
-                      {d.isTopDish && (
-                        <span
-                          className="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded flex-shrink-0"
-                          style={{
-                            color: 'var(--color-action)',
-                            backgroundColor:
-                              'color-mix(in srgb, var(--color-action) 14%, var(--color-surface))',
-                          }}
-                        >
-                          Top dish
-                        </span>
-                      )}
-                    </div>
-                    <p
-                      className="text-xs truncate"
-                      style={{ color: 'var(--color-text-secondary)' }}
-                    >
-                      at {d.restaurant.name}
-                      {d.restaurant.neighborhood ? ` · ${d.restaurant.neighborhood}` : ''}
-                    </p>
-                  </div>
-                  {d.mention_count > 0 && (
-                    <span
-                      className="text-xs font-medium px-2 py-0.5 rounded-full flex-shrink-0"
-                      style={{
-                        color: 'var(--color-action)',
-                        backgroundColor:
-                          'color-mix(in srgb, var(--color-action) 10%, var(--color-surface))',
-                      }}
-                    >
-                      {d.mention_count} {d.mention_count === 1 ? 'mention' : 'mentions'}
-                    </span>
-                  )}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 3 · Neighborhoods — each re-runs search scoped to that neighborhood.
-          We route through ?q=<neighborhood> (which the engine matches via
-          neighborhood.ilike) rather than a ?nbhd= param the shell doesn't read,
-          so the link lands on a real, relevant result set. */}
       {neighborhoodHits.length > 0 && (
-        <section className="space-y-3">
-          <SectionHeading
-            icon={MapPin}
-            label="Neighborhoods"
-            count={neighborhoodHits.length}
-          />
-          <div className="flex flex-wrap gap-2">
+        <section>
+          <SectionHeader title="Neighborhoods" />
+          <ul className="flex flex-wrap gap-2">
             {neighborhoodHits.map((n) => (
-              <Link
-                key={n}
-                href={`/discover?city=${encodeURIComponent(city)}&q=${encodeURIComponent(n)}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full border text-sm transition-colors hover:shadow-sm"
-                style={{
-                  color: 'var(--color-text)',
-                  backgroundColor: 'var(--color-surface)',
-                  borderColor: 'var(--color-border)',
-                }}
-              >
-                <MapPin size={14} style={{ color: 'var(--color-action)' }} />
-                {n}
-              </Link>
+              <li key={n}>
+                <Link
+                  href={`/discover?city=${encodeURIComponent(city)}&q=${encodeURIComponent(n)}`}
+                  className="inline-flex items-center min-h-[44px] px-4 font-semibold hover:bg-[var(--color-sky)]"
+                  style={{ backgroundColor: 'var(--color-sky-soft)' }}
+                >
+                  {n}
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
     </div>

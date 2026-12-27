@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Check } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { markBeen, unmarkBeen } from '@/lib/been'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import { useAuthUser } from '@/lib/hooks/useAuthUser'
 
@@ -10,20 +11,16 @@ interface BeenButtonProps {
   restaurantId: string
   /** Whether this restaurant is already in the user's Been list */
   initialTried: boolean
-  /** Called with new tried-state after a successful RPC */
+  /** Called with the new state once it is saved */
   onToggle?: (tried: boolean) => void
 }
 
 /**
- * Tap-to-log Been verdict on a checklist row.
+ * Tick a restaurant off a checklist, or untick one ticked by mistake.
  *
- * Uses submit_verdict RPC (partial call = been only, no rating/would_return).
- * Anonymous users are gated to sign-in. No loss-framing — button is purely
- * additive ("Mark as tried"); we do not penalize un-checking.
- *
- * Note: submit_verdict is append/merge, not a toggle — once logged a Been
- * cannot be removed via this UI (which is correct: you can't un-visit a
- * restaurant). The button becomes a static check after first tap.
+ * A tick is a "been there" with no rating. Once the visitor has rated the
+ * place, unticking is refused, because it would delete their rating.
+ * Anonymous visitors are asked to sign in.
  */
 export default function BeenButton({
   restaurantId,
@@ -40,43 +37,19 @@ export default function BeenButton({
       openSignInModal({ mode: 'signin' })
       return
     }
-
-    if (tried) return // already logged — nothing to do
-
     startTransition(async () => {
-      setError(null)
       const supabase = createClient()
-      // Been = partial call; optional params omitted (SQL defaults apply).
-      const { error: rpcError } = await supabase.rpc('submit_verdict', {
-        p_restaurant_id: restaurantId,
-      })
-      if (rpcError) {
-        setError('Could not log visit. Try again.')
-        return
-      }
-      setTried(true)
-      onToggle?.(true)
+      const problem = tried
+        ? await unmarkBeen(supabase, user.id, restaurantId)
+        : await markBeen(supabase, restaurantId)
+      setError(problem)
+      if (problem) return
+      setTried(!tried)
+      onToggle?.(!tried)
     })
   }
 
-  if (tried) {
-    return (
-      <div
-        className="inline-flex items-center justify-center w-11 h-11 rounded-full flex-shrink-0"
-        style={{ backgroundColor: 'color-mix(in srgb, var(--color-action) 12%, transparent)' }}
-        role="img"
-        aria-label="Been here"
-        title="Been here"
-      >
-        <Check
-          size={18}
-          strokeWidth={2.5}
-          style={{ color: 'var(--color-action)' }}
-          aria-hidden="true"
-        />
-      </div>
-    )
-  }
+  const label = !user ? 'Sign in to track' : tried ? 'Been here, tap to undo' : 'Mark as tried'
 
   return (
     <div className="relative flex-shrink-0">
@@ -84,25 +57,28 @@ export default function BeenButton({
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        aria-label={user ? 'Mark as tried' : 'Sign in to track'}
-        title={user ? 'Mark as tried' : 'Sign in to track'}
+        aria-label={label}
+        aria-pressed={tried}
+        title={label}
         className="inline-flex items-center justify-center w-11 h-11 rounded-full border transition-colors hover:border-[var(--color-action)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
         style={{
-          borderColor: 'var(--color-border)',
-          backgroundColor: 'var(--color-surface)',
+          borderColor: tried ? 'transparent' : 'var(--color-border)',
+          backgroundColor: tried
+            ? 'color-mix(in srgb, var(--color-action) 12%, transparent)'
+            : 'var(--color-surface)',
         }}
       >
         <Check
           size={18}
-          strokeWidth={1.5}
-          style={{ color: 'var(--color-text-secondary)' }}
+          strokeWidth={tried ? 2.5 : 1.5}
+          style={{ color: tried ? 'var(--color-action)' : 'var(--color-text-secondary)' }}
           aria-hidden="true"
         />
       </button>
       {error && (
         <span
           role="alert"
-          className="absolute right-0 top-full mt-1 text-xs whitespace-nowrap rounded px-2 py-1 shadow-md"
+          className="absolute left-0 top-full mt-1 text-xs whitespace-nowrap rounded px-2 py-1 "
           style={{
             backgroundColor: 'var(--color-surface)',
             color: '#dc2626',

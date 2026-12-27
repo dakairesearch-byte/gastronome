@@ -9,7 +9,6 @@ describe('gastronomeScore (calibrated absolute)', () => {
         google_rating: null,
         yelp_rating: null,
         infatuation_rating: null,
-        beli_score: null,
       })
     ).toBeNull()
   })
@@ -18,7 +17,6 @@ describe('gastronomeScore (calibrated absolute)', () => {
     expect(gastronomeScore({ google_rating: NaN })).toBeNull()
     expect(gastronomeScore({ yelp_rating: Infinity })).toBeNull()
     expect(gastronomeScore({ infatuation_rating: -Infinity })).toBeNull()
-    expect(gastronomeScore({ beli_score: NaN })).toBeNull()
 
     // A bad source must not contaminate a good one.
     const mixed = gastronomeScore({ google_rating: NaN, yelp_rating: 4.5, yelp_review_count: 2000 })
@@ -35,9 +33,17 @@ describe('gastronomeScore (calibrated absolute)', () => {
       yelp_review_count: 800,
     })!
     expect(r.sourceCount).toBe(2)
-    expect(r.maxSources).toBe(4)
+    expect(r.maxSources).toBe(3)
     expect(r.contributingSources).toEqual(['Google', 'Yelp'])
     expect(r.reviewCount).toBe(2000)
+  })
+
+  it('gives shares of the blend that add up to 1', () => {
+    const sharesOf = (r: Parameters<typeof gastronomeScore>[0]) =>
+      gastronomeScore(r)!.breakdown.map((c) => c.share)
+    expect(sharesOf({ google_rating: 4.5 })).toEqual([1])
+    const all = sharesOf({ google_rating: 4.5, yelp_rating: 4.1, infatuation_rating: 8 })
+    expect(all.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1)
   })
 
   // ---- Calibration: the realistic 4.x band is spread across the scale ----

@@ -8,13 +8,6 @@ import type { Restaurant } from '@/types/database'
 import { recordSearch } from '@/components/home/RecentSearches'
 
 interface SearchAutocompleteProps {
-  /**
-   * - `hero` — big centered input with a gold "Explore" CTA, matches the
-   *   homepage hero.
-   * - `bar`  — full-width input with a "Search" CTA, matches the explore
-   *   page filter bar.
-   */
-  variant: 'hero' | 'bar'
   placeholder?: string
   /** Optional city filter piped through to the API (`&city=…`). */
   city?: string
@@ -58,6 +51,14 @@ const DEBOUNCE_MS = 200
 const MIN_CHARS = 2
 const MAX_SUGGESTIONS = 8
 
+/** /discover search URL. Always carries the city: without it /discover falls
+ *  back to its default city and searches the wrong place. */
+function discoverHref(q: string, city?: string): string {
+  const params = new URLSearchParams({ q })
+  if (city) params.set('city', city)
+  return `/discover?${params.toString()}`
+}
+
 /**
  * Live restaurant autocomplete.
  *
@@ -71,7 +72,6 @@ const MAX_SUGGESTIONS = 8
  * anywhere without worrying about layout shift.
  */
 export default function SearchAutocomplete({
-  variant,
   placeholder,
   city,
 }: SearchAutocompleteProps) {
@@ -169,7 +169,7 @@ export default function SearchAutocomplete({
       return
     }
     recordSearch(trimmed)
-    router.push(`/discover?q=${encodeURIComponent(trimmed)}`)
+    router.push(discoverHref(trimmed, city))
   }
 
   const go = (s: Suggestion) => {
@@ -183,19 +183,14 @@ export default function SearchAutocomplete({
     recordSearch(n.neighborhood)
     setOpen(false)
     setQuery('')
-    // Canonical neighborhood filter param is `nbhd` (filterState round-trips it
-    // + the /discover page shows a "Restaurants in {Neighborhood}" header for a
-    // single-nbhd facet). Must match — `?neighborhood=` is NOT read.
-    router.push(`/discover?nbhd=${encodeURIComponent(n.neighborhood)}`)
+    router.push(discoverHref(n.neighborhood, n.city || city))
   }
 
   const goDish = (d: DishHit) => {
     recordSearch(d.dish_name)
     setOpen(false)
     setQuery('')
-    router.push(
-      `/discover?q=${encodeURIComponent(d.dish_name)}&mode=dishes`
-    )
+    router.push(`/restaurants/${d.restaurant_id}`)
   }
 
   // Flatten every group into one ordered list so keyboard traversal and
@@ -268,7 +263,8 @@ export default function SearchAutocomplete({
       }}
       onFocus={() => setOpen(true)}
       onKeyDown={handleKeyDown}
-      placeholder={placeholder ?? 'Search exceptional dining...'}
+      placeholder={placeholder}
+      aria-label={placeholder}
       autoComplete="off"
       aria-autocomplete="list"
       aria-expanded={dropdownVisible}
@@ -277,64 +273,19 @@ export default function SearchAutocomplete({
       className="flex-1 bg-transparent outline-none min-w-0"
       style={{
         color: 'var(--color-text)',
-        fontFamily: 'var(--font-body)',
         fontSize: '16px',
       }}
     />
   )
 
-  const submitBtn =
-    variant === 'hero' ? (
-      <button
-        type="submit"
-        className="px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
-        style={{
-          backgroundColor: 'var(--color-primary)',
-          fontFamily: 'var(--font-body)',
-          letterSpacing: '0.16em',
-          fontWeight: 500,
-        }}
-      >
-        Explore
-      </button>
-    ) : (
-      <button
-        type="submit"
-        className="px-6 py-2.5 transition-all hover:opacity-90 tracking-wider uppercase text-xs rounded-sm"
-        style={{
-          backgroundColor: 'var(--color-primary)',
-          color: 'var(--color-surface)',
-          letterSpacing: '0.12em',
-          fontFamily: 'var(--font-body)',
-          fontWeight: 500,
-        }}
-      >
-        Search
-      </button>
-    )
-
-  const containerClass =
-    variant === 'hero'
-      ? 'flex items-center gap-3 px-5 py-3 border rounded-sm shadow-sm transition-shadow hover:shadow-lg'
-      : 'flex items-center gap-3 pl-5 pr-4 py-3'
-
   return (
     <div ref={rootRef} className="relative w-full">
       <form onSubmit={handleSubmit}>
         <div
-          className={containerClass}
-          style={{
-            backgroundColor:
-              variant === 'hero'
-                ? 'var(--color-background)'
-                : 'transparent',
-            borderColor: variant === 'hero' ? 'var(--color-border)' : 'transparent',
-          }}
+          className="flex items-center gap-3 pl-4 min-h-[56px]"
+          style={{ backgroundColor: 'var(--color-surface)' }}
         >
-          <Search
-            className="h-5 w-5 flex-shrink-0"
-            style={{ color: 'var(--color-accent)' }}
-          />
+          <Search className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
           {inputEl}
           {loading && (
             <Loader2
@@ -343,7 +294,9 @@ export default function SearchAutocomplete({
               aria-hidden
             />
           )}
-          {variant === 'hero' && submitBtn}
+          <button type="submit" className="action-cta self-stretch px-5 sm:px-7 min-h-[56px] font-bold">
+            Search
+          </button>
         </div>
       </form>
 
@@ -351,10 +304,10 @@ export default function SearchAutocomplete({
         <div
           id={listboxId}
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-2 z-50 rounded-sm border shadow-xl overflow-hidden"
+          className="absolute left-0 right-0 top-full mt-1 z-50 border-2 overflow-hidden"
           style={{
             backgroundColor: 'var(--color-surface)',
-            borderColor: 'var(--color-border)',
+            borderColor: 'var(--color-ink)',
           }}
         >
           {flatItems.length === 0 && loading ? (
@@ -362,7 +315,6 @@ export default function SearchAutocomplete({
               className="px-5 py-4 text-sm text-left"
               style={{
                 color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
               }}
             >
               Searching…
@@ -372,7 +324,6 @@ export default function SearchAutocomplete({
               className="px-5 py-4 text-sm text-left"
               style={{
                 color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
               }}
             >
               No matches yet.
@@ -392,18 +343,16 @@ export default function SearchAutocomplete({
                       : 'Dishes'
 
                 const rowBg = active
-                  ? 'var(--color-background)'
+                  ? 'var(--color-sky-soft)'
                   : 'transparent'
 
                 return (
                   <li key={item.key} role="presentation">
                     {showHeader && (
                       <p
-                        className="px-5 pt-3 pb-1 text-[11px] uppercase tracking-wider"
+                        className="px-5 pt-3 pb-1 text-xs"
                         style={{
                           color: 'var(--color-text-secondary)',
-                          fontFamily: 'var(--font-body)',
-                          letterSpacing: '0.12em',
                           borderTop:
                             i === 0
                               ? 'none'
@@ -441,12 +390,10 @@ export default function SearchAutocomplete({
                             />
                             <div className="flex-1 min-w-0">
                               <p
-                                className="truncate"
+                                className="display truncate"
                                 style={{
                                   color: 'var(--color-text)',
-                                  fontFamily: 'var(--font-heading)',
-                                  fontSize: '15px',
-                                  fontWeight: 500,
+                                  fontSize: '20px',
                                 }}
                               >
                                 {s.name}
@@ -455,7 +402,6 @@ export default function SearchAutocomplete({
                                 className="flex items-center gap-1.5 mt-0.5 text-xs truncate"
                                 style={{
                                   color: 'var(--color-text-secondary)',
-                                  fontFamily: 'var(--font-body)',
                                 }}
                               >
                                 {s.cuisine && s.cuisine !== 'Restaurant' && (
@@ -480,9 +426,7 @@ export default function SearchAutocomplete({
                         const n = item.data
                         return (
                           <Link
-                            href={`/discover?nbhd=${encodeURIComponent(
-                              n.neighborhood
-                            )}`}
+                            href={discoverHref(n.neighborhood, n.city || city)}
                             role="option"
                             aria-selected={active}
                             onMouseEnter={() => setActiveIndex(i)}
@@ -503,7 +447,6 @@ export default function SearchAutocomplete({
                               className="flex-1 min-w-0 truncate"
                               style={{
                                 color: 'var(--color-text)',
-                                fontFamily: 'var(--font-body)',
                                 fontSize: '14px',
                               }}
                             >
@@ -537,9 +480,7 @@ export default function SearchAutocomplete({
                         const d = item.data
                         return (
                           <Link
-                            href={`/discover?q=${encodeURIComponent(
-                              d.dish_name
-                            )}&mode=dishes`}
+                            href={`/restaurants/${d.restaurant_id}`}
                             role="option"
                             aria-selected={active}
                             onMouseEnter={() => setActiveIndex(i)}
@@ -560,7 +501,6 @@ export default function SearchAutocomplete({
                               className="flex-1 min-w-0 truncate"
                               style={{
                                 color: 'var(--color-text)',
-                                fontFamily: 'var(--font-body)',
                                 fontSize: '14px',
                               }}
                             >
@@ -604,7 +544,6 @@ export default function SearchAutocomplete({
               borderTop: '1px solid var(--color-border)',
               backgroundColor: 'var(--color-background)',
               color: 'var(--color-text-secondary)',
-              fontFamily: 'var(--font-body)',
             }}
           >
             <Search className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--color-accent)' }} />

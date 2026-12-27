@@ -204,7 +204,7 @@ describe('mmrDiversify — basic relevance', () => {
   })
 
   it('handles empty input', () => {
-    expect(mmrDiversify([], (x: { cuisine: string | null; neighborhood: string | null; price_range: number | null }) => 0)).toEqual([])
+    expect(mmrDiversify([], () => 0)).toEqual([])
   })
 })
 

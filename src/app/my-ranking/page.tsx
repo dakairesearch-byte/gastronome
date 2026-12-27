@@ -152,11 +152,9 @@ export default async function MyRankingPage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
         <header className="mb-8">
           <p
-            className="text-xs uppercase mb-2"
+            className="text-xs mb-2"
             style={{
               color: 'var(--color-accent)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.16em',
               fontWeight: 500,
             }}
           >
@@ -164,18 +162,12 @@ export default async function MyRankingPage() {
           </p>
           <h1
             className="text-4xl"
-            style={{
-              color: 'var(--color-text)',
-              fontFamily: 'var(--font-heading)',
-              fontWeight: 400,
-              letterSpacing: '-0.01em',
-            }}
           >
             My Ranking
           </h1>
           <p
             className="text-sm mt-2"
-            style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+            style={{ color: 'var(--color-text-secondary)' }}
           >
             {entries.length} {entries.length === 1 ? 'place' : 'places'} you&rsquo;ve been,
             sorted by your rating and duel wins.
@@ -200,7 +192,7 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
     <li>
       <Link
         href={`/restaurants/${restaurant.id}`}
-        className="flex items-center gap-4 p-4 rounded-sm transition-all hover:shadow-sm"
+        className="flex items-center gap-4 p-4 transition-all hover:"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -208,10 +200,9 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
       >
         {/* Rank number */}
         <span
-          className="flex-shrink-0 w-8 text-center text-sm font-semibold"
+          className="display flex-shrink-0 w-8 text-center text-2xl"
           style={{
             color: rank <= 3 ? 'var(--color-action)' : 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-heading)',
           }}
         >
           {rank}
@@ -222,20 +213,19 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
         <img
           src={photo}
           alt={restaurant.name}
-          className="w-14 h-14 object-cover rounded-sm flex-shrink-0"
+          className="w-14 h-14 object-cover flex-shrink-0"
         />
 
         {/* Info */}
         <div className="flex-1 min-w-0">
           <p
-            className="truncate text-sm font-medium"
-            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}
+            className="display truncate text-2xl"
           >
             {restaurant.name}
           </p>
           <p
             className="text-xs mt-0.5 truncate"
-            style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+            style={{ color: 'var(--color-text-secondary)' }}
           >
             {[restaurant.neighborhood, restaurant.city].filter(Boolean).join(' · ')}
           </p>
@@ -243,7 +233,7 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
           {(wins > 0 || losses > 0) && (
             <p
               className="text-xs mt-1"
-              style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+              style={{ color: 'var(--color-text-secondary)' }}
             >
               {wins}W {losses}L in duels
             </p>
@@ -254,15 +244,15 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
         <div className="flex-shrink-0 flex flex-col items-end gap-1">
           {rating !== null ? (
             <span
-              className="text-lg font-semibold"
-              style={{ color: 'var(--color-action)', fontFamily: 'var(--font-heading)' }}
+              className="display text-3xl"
+              style={{ color: 'var(--color-action)', }}
             >
               {rating}
             </span>
           ) : (
             <span
               className="text-xs"
-              style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+              style={{ color: 'var(--color-text-secondary)' }}
             >
               No rating
             </span>
@@ -271,9 +261,8 @@ function RankingRow({ entry, rank }: { entry: RankedEntry; rank: number }) {
             <span
               className="text-xs px-1.5 py-0.5 rounded"
               style={{
-                backgroundColor: 'rgba(142,59,70,0.10)',
+                backgroundColor: 'var(--color-sky-soft)',
                 color: 'var(--color-action)',
-                fontFamily: 'var(--font-body)',
                 fontWeight: 500,
               }}
             >
@@ -295,7 +284,7 @@ function EmptyRanking() {
       <div className="text-center max-w-sm">
         <div
           className="inline-flex items-center justify-center w-16 h-16 rounded-full mb-4"
-          style={{ backgroundColor: 'rgba(142,59,70,0.10)' }}
+          style={{ backgroundColor: 'var(--color-sky-soft)' }}
         >
           <svg
             width="28"
@@ -319,23 +308,20 @@ function EmptyRanking() {
         </div>
         <h2
           className="text-2xl mb-2"
-          style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)', fontWeight: 400 }}
         >
           No visits yet
         </h2>
         <p
           className="text-sm mb-6"
-          style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+          style={{ color: 'var(--color-text-secondary)' }}
         >
           Log a visit on any restaurant page and it will appear here, ranked by your own ratings.
         </p>
         <Link
           href="/discover"
-          className="inline-block px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
+          className="inline-block px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90"
           style={{
-            backgroundColor: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
+            backgroundColor: 'var(--color-action)',
             fontWeight: 500,
           }}
         >

@@ -127,10 +127,6 @@ export default function HitListSection({ restaurants }: HitListSectionProps) {
         <h2
           id="hitlist-heading"
           className="text-lg font-semibold"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-          }}
         >
           Hit List
         </h2>
@@ -213,7 +209,7 @@ export default function HitListSection({ restaurants }: HitListSectionProps) {
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl text-sm whitespace-nowrap sm:absolute sm:bottom-auto sm:top-full sm:mt-2 sm:left-0 sm:translate-x-0"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-3 text-sm whitespace-nowrap sm:absolute sm:bottom-auto sm:top-full sm:mt-2 sm:left-0 sm:translate-x-0"
           style={{
             background: 'var(--color-secondary)',
             color: '#fff',

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import PageHeader from '@/components/PageHeader'
 
 export default function Error({
   error,
@@ -22,19 +23,10 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="max-w-sm text-center space-y-6">
-        <h1 className="text-3xl font-bold text-gray-900">Something went wrong</h1>
-        <p className="text-sm text-gray-500">
-          An unexpected error occurred. Please try again.
-        </p>
-        <button
-          onClick={reset}
-          className="px-5 py-2 bg-[var(--color-action)] text-[var(--color-on-action)] rounded-lg hover:bg-[var(--color-action-hover)] transition-colors text-sm font-medium"
-        >
-          Try Again
-        </button>
-      </div>
-    </div>
+    <PageHeader title="Something broke" intro="That's on us. Trying again often works.">
+      <button type="button" onClick={reset} className="action-cta px-6 min-h-[48px] font-bold">
+        Try again
+      </button>
+    </PageHeader>
   )
 }

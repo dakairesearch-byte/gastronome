@@ -24,7 +24,7 @@ in Stage 2 can ship:
 
 **Current state verified via DB query (2026-06-10):**
 - 6 total users; 5 confirmed (3 seeded demo accounts + 2 real); 1 unconfirmed
-  (homehomeliberty@gmail.com, stuck pending confirmation since 2026-04-11)
+  (one existing user, stuck pending confirmation since 2026-04-11)
 - 0 Google OAuth users — provider never enabled
 - `auth_leaked_password_protection` advisor: WARN — HaveIBeenPwned check is OFF
 - No Google provider rows in auth config

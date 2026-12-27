@@ -1,5 +1,6 @@
 'use client'
 
+import PageHeader from '@/components/PageHeader'
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import SignInModal from '@/components/auth/SignInModal'
@@ -24,29 +25,21 @@ function LoginContent() {
     : ''
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center"
-      style={{ backgroundColor: 'var(--color-background)' }}
-    >
+    <PageHeader title="Sign in">
       <SignInModal
         open={open}
         onClose={handleClose}
         initialMode="signin"
         initialError={initialError}
       />
-    </div>
+    </PageHeader>
   )
 }
 
 export default function LoginPage() {
   return (
     <Suspense
-      fallback={
-        <div
-          className="min-h-screen"
-          style={{ backgroundColor: 'var(--color-background)' }}
-        />
-      }
+      fallback={<PageHeader title="Sign in" />}
     >
       <LoginContent />
     </Suspense>

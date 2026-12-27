@@ -25,10 +25,10 @@ export default function RecentLoading() {
               {Array.from({ length: 3 }).map((_, i) => (
                 <div
                   key={i}
-                  className="flex items-center gap-3 rounded-xl border p-3"
+                  className="flex items-center gap-3 border p-3"
                   style={{ borderColor: 'var(--color-border)' }}
                 >
-                  <div className="animate-shimmer h-14 w-14 rounded-lg shrink-0" />
+                  <div className="animate-shimmer h-14 w-14 shrink-0" />
                   <div className="flex-1 space-y-2">
                     <div className="animate-shimmer h-4 rounded w-3/4" />
                     <div className="animate-shimmer h-3 rounded w-1/2" />

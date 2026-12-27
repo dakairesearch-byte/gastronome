@@ -1,15 +1,15 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ChevronDown, MapPin, Menu, User, X } from 'lucide-react'
+import { ChevronDown, MapPin, Menu, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useAuthUser } from '@/lib/hooks/useAuthUser'
 import { useCity } from '@/lib/hooks/useCity'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import { NAV_ITEMS } from '@/components/navItems'
+import Logo from '@/components/Logo'
 
 /**
  * Exact-prefix match: `/exploreXYZ` must NOT activate `/explore`. We
@@ -28,7 +28,7 @@ export default function Navigation() {
   const drawerRef = useRef<HTMLDivElement | null>(null)
 
   // Global city switcher (W0). The hook resolves the active city from the
-  // URL ?city= param, then a sticky localStorage preference, then a
+  // URL ?city= param, then the city cookie, then a
   // default; `setCity` persists and routes to the canonical browse surface.
   const { city, cities, setCity } = useCity()
   const [cityMenuOpen, setCityMenuOpen] = useState(false)
@@ -136,10 +136,9 @@ export default function Navigation() {
   return (
     <>
       <header
-        className="sticky top-0 z-50 backdrop-blur-md"
+        className="sticky top-0 z-50"
         style={{
-          backgroundColor: 'rgba(255,255,255,0.97)',
-          borderBottom: '1px solid var(--color-border)',
+          backgroundColor: 'var(--color-sky)',
           // Keep the header clear of the notch / Dynamic Island in iOS
           // standalone mode (viewport-fit: cover is set on layout). This
           // sits on top of the inner row's existing h-16/h-20 height.
@@ -147,39 +146,20 @@ export default function Navigation() {
         }}
       >
         <div
-          className="max-w-7xl mx-auto px-6 lg:px-8"
+          className="max-w-7xl mx-auto [--gutter:1.5rem] lg:[--gutter:2rem]"
           style={{
             // Honor the side insets in landscape standalone so the logo
             // and hamburger aren't tucked under the rounded corners.
-            paddingLeft: 'max(1.5rem, env(safe-area-inset-left, 0px))',
-            paddingRight: 'max(1.5rem, env(safe-area-inset-right, 0px))',
+            paddingLeft: 'max(var(--gutter), env(safe-area-inset-left, 0px))',
+            paddingRight: 'max(var(--gutter), env(safe-area-inset-right, 0px))',
           }}
         >
-          {/* Header height was h-28 (112px) — burned ~13% of mobile
-              viewport before any content. Shrunk to h-16 on mobile, h-20
-              on desktop. Logo scales accordingly. */}
-          <div className="flex items-center justify-between h-16 md:h-20">
-            {/* Logo — `aria-label` names the destination ("Home") instead
-                of repeating the brand, which is already in the wordmark.
-                Image alt is empty to avoid double-announcement. */}
-            <Link href="/" className="flex items-center" aria-label="Gastronome home">
-              <Image
-                src="/Logo.jpg"
-                alt=""
-                width={96}
-                height={96}
-                priority
-                className="h-12 w-12 md:h-16 md:w-16 object-contain"
-              />
+          <div className="flex items-center justify-between h-16 md:h-[72px] gap-6">
+            <Link href="/" aria-label="Gastronome home">
+              <Logo />
             </Link>
 
-            {/* Desktop nav — centered cluster.
-                `aria-current="page"` is set on the active link so screen
-                readers announce location; tracking widened from 0.16em
-                to 0.12em so 12px text is recognisable at peripheral
-                glance distance. Active underline thickened from 1px to
-                2px for non-color signal. */}
-            <nav className="hidden md:flex items-center gap-10" aria-label="Primary">
+            <nav className="hidden md:flex items-center gap-7 mr-auto pl-3" aria-label="Primary">
               {NAV_ITEMS.map((item) => {
                 const active = isActivePath(pathname, item.path)
                 return (
@@ -187,67 +167,27 @@ export default function Navigation() {
                     key={item.path}
                     href={item.path}
                     aria-current={active ? 'page' : undefined}
-                    className="relative group py-2"
-                    style={{
-                      color: active ? 'var(--color-text)' : 'var(--color-text-secondary)',
-                    }}
+                    className="py-3 text-base font-semibold decoration-[3px] underline-offset-[6px] hover:underline"
+                    style={{ textDecorationLine: active ? 'underline' : undefined }}
                   >
-                    <span
-                      className="text-xs uppercase"
-                      style={{
-                        fontFamily: 'var(--font-body)',
-                        letterSpacing: '0.12em',
-                        fontWeight: active ? 500 : 400,
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                    {active && (
-                      <div
-                        className="absolute -bottom-1 left-0 right-0 h-0.5"
-                        style={{ backgroundColor: 'var(--color-action)' }}
-                      />
-                    )}
+                    {item.label}
                   </Link>
                 )
               })}
-              {/* NV7: Profile is no longer a primary-cluster link. With
-                  Saved now in NAV_ITEMS the centered row is full, so the
-                  account entry point lives in the top-right control below
-                  (auth-gated avatar / Sign in). */}
             </nav>
 
-            {/* NV7 — top-right account control. Signed-in users get a
-                compact avatar/initial that links to /profile (the account
-                destination, moved out of the primary row); anonymous users
-                get a Sign in affordance. `aria-current` marks the avatar
-                when on a /profile route so the active location still reads
-                to AT even though Profile left the primary cluster. */}
             <div className="hidden md:flex items-center gap-2">
-              {/* Global city switcher — current city + dropdown of active
-                  cities. Selecting routes to /explore?city=<name>, the
-                  canonical city-filtered browse surface. */}
               <div ref={cityMenuRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setCityMenuOpen((o) => !o)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="flex items-center gap-1.5 px-3 min-h-[44px] font-semibold"
                   aria-haspopup="listbox"
                   aria-expanded={cityMenuOpen}
                   aria-label={`Change city, current city ${city}`}
-                  style={{ color: 'var(--color-text-secondary)' }}
                 >
-                  <MapPin size={16} strokeWidth={1.5} />
-                  <span
-                    className="text-xs uppercase"
-                    style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.12em',
-                      color: 'var(--color-text)',
-                    }}
-                  >
-                    {city}
-                  </span>
+                  <MapPin size={18} />
+                  {city}
                   <ChevronDown
                     size={14}
                     strokeWidth={1.5}
@@ -261,10 +201,10 @@ export default function Navigation() {
                   <div
                     role="listbox"
                     aria-label="Cities"
-                    className="absolute right-0 mt-1 w-48 max-h-80 overflow-y-auto rounded-sm shadow-2xl py-1 z-50"
+                    className="absolute right-0 mt-1 w-48 max-h-80 overflow-y-auto py-1 z-50"
                     style={{
                       backgroundColor: 'var(--color-surface)',
-                      border: '1px solid var(--color-border)',
+                      border: '2px solid var(--color-ink)',
                     }}
                   >
                     {cityOptions.map((name) => {
@@ -276,15 +216,10 @@ export default function Navigation() {
                           role="option"
                           aria-selected={selected}
                           onClick={() => selectCity(name)}
-                          className="flex w-full items-center px-4 py-2.5 text-xs uppercase transition-colors hover:bg-gray-100"
+                          className="flex w-full items-center px-4 min-h-[44px] hover:bg-gray-100"
                           style={{
-                            fontFamily: 'var(--font-body)',
-                            letterSpacing: '0.1em',
-                            fontWeight: selected ? 500 : 400,
-                            color: selected ? 'var(--color-text)' : 'var(--color-text-secondary)',
-                            backgroundColor: selected
-                              ? 'color-mix(in srgb, var(--color-action) 8%, transparent)'
-                              : 'transparent',
+                            fontWeight: selected ? 700 : 400,
+                            backgroundColor: selected ? 'var(--color-sky-soft)' : undefined,
                           }}
                         >
                           {name}
@@ -300,7 +235,7 @@ export default function Navigation() {
                   href="/profile"
                   aria-label="Account"
                   aria-current={isActivePath(pathname, '/profile') ? 'page' : undefined}
-                  className="flex items-center justify-center w-9 h-9 rounded-full overflow-hidden transition-colors hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="flex items-center justify-center w-11 h-11 rounded-full overflow-hidden"
                   style={{
                     backgroundColor: 'var(--color-action)',
                     border: isActivePath(pathname, '/profile')
@@ -313,8 +248,8 @@ export default function Navigation() {
                     <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
                   ) : (
                     <span
-                      className="text-xs font-medium uppercase"
-                      style={{ fontFamily: 'var(--font-body)', color: 'var(--color-on-action)' }}
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--color-on-action)' }}
                     >
                       {accountInitial}
                     </span>
@@ -324,16 +259,9 @@ export default function Navigation() {
                 <button
                   type="button"
                   onClick={() => openSignInModal({ mode: 'signin' })}
-                  className="flex items-center gap-2 px-3 py-2 rounded-sm transition-colors hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{ color: 'var(--color-text-secondary)' }}
+                  className="px-5 min-h-[44px] font-semibold action-cta"
                 >
-                  <User size={18} strokeWidth={1.5} />
-                  <span
-                    className="text-xs uppercase"
-                    style={{ fontFamily: 'var(--font-body)', letterSpacing: '0.16em' }}
-                  >
-                    Sign in
-                  </span>
+                  Sign in
                 </button>
               )}
             </div>
@@ -342,7 +270,7 @@ export default function Navigation() {
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="md:hidden p-2 rounded-sm transition-colors hover:bg-gray-100"
+              className="md:hidden -mr-2.5 w-11 h-11 inline-flex items-center justify-center"
               aria-label="Toggle menu"
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
@@ -363,14 +291,14 @@ export default function Navigation() {
           outside the dialog; `aria-label` names the dialog explicitly. */}
       {mobileOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-black/20 backdrop-blur-sm"
+          className="md:hidden fixed inset-0 z-50 bg-black/40"
           onClick={() => setMobileOpen(false)}
           role="presentation"
         >
           <div
             ref={drawerRef}
             id="mobile-nav-drawer"
-            className="absolute top-0 right-0 w-72 h-full shadow-2xl"
+            className="absolute top-0 right-0 w-72 h-full"
             style={{ backgroundColor: 'var(--color-surface)' }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
@@ -383,14 +311,14 @@ export default function Navigation() {
             >
               <span
                 className="text-sm font-medium"
-                style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text)' }}
+                style={{ color: 'var(--color-text)' }}
               >
                 Menu
               </span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="p-1 rounded-sm hover:bg-gray-100"
+                className="-mr-2 w-11 h-11 inline-flex items-center justify-center"
                 aria-label="Close menu"
               >
                 <X size={20} style={{ color: 'var(--color-text-secondary)' }} />
@@ -411,8 +339,7 @@ export default function Navigation() {
               >
                 <MapPin size={14} strokeWidth={1.5} />
                 <span
-                  className="text-[0.65rem] uppercase"
-                  style={{ fontFamily: 'var(--font-body)', letterSpacing: '0.14em' }}
+                  className="text-xs"
                 >
                   City
                 </span>
@@ -427,18 +354,11 @@ export default function Navigation() {
                       role="option"
                       aria-selected={selected}
                       onClick={() => selectCity(name)}
-                      className="px-2.5 py-1.5 rounded-sm text-[0.7rem] uppercase transition-colors"
+                      className="px-3 min-h-[44px] text-sm"
                       style={{
-                        fontFamily: 'var(--font-body)',
-                        letterSpacing: '0.08em',
-                        fontWeight: selected ? 500 : 400,
-                        color: selected ? 'var(--color-text)' : 'var(--color-text-secondary)',
-                        backgroundColor: selected
-                          ? 'color-mix(in srgb, var(--color-action) 12%, transparent)'
-                          : 'transparent',
-                        border: selected
-                          ? '1px solid var(--color-action)'
-                          : '1px solid var(--color-border)',
+                        fontWeight: selected ? 700 : 400,
+                        backgroundColor: selected ? 'var(--color-sky)' : 'transparent',
+                        border: `1px solid ${selected ? 'var(--color-ink)' : 'var(--color-border)'}`,
                       }}
                     >
                       {name}
@@ -456,16 +376,10 @@ export default function Navigation() {
                     key={item.path}
                     href={item.path}
                     aria-current={active ? 'page' : undefined}
-                    className="flex items-center px-5 py-3.5 text-xs uppercase transition-colors"
+                    className="flex items-center px-5 min-h-[48px] text-base"
                     style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.12em',
-                      fontWeight: active ? 500 : 400,
-                      color: active ? 'var(--color-text)' : 'var(--color-text-secondary)',
-                      backgroundColor: active
-                        ? 'color-mix(in srgb, var(--color-action) 8%, transparent)'
-                        : 'transparent',
-                      borderLeft: active ? '2px solid var(--color-action)' : '2px solid transparent',
+                      fontWeight: active ? 700 : 500,
+                      backgroundColor: active ? 'var(--color-sky-soft)' : undefined,
                     }}
                   >
                     {item.label}
@@ -479,11 +393,9 @@ export default function Navigation() {
                 <>
                   <Link
                     href="/profile"
-                    className="block w-full text-center py-2.5 border rounded-sm text-xs uppercase tracking-wider font-medium transition-colors"
+                    className="block w-full text-center min-h-[48px] leading-[48px] border-2 text-base font-semibold"
                     style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.1em',
-                      borderColor: 'var(--color-border)',
+                      borderColor: 'var(--color-ink)',
                       color: 'var(--color-text)',
                     }}
                   >
@@ -492,8 +404,7 @@ export default function Navigation() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full py-2.5 text-xs uppercase tracking-wider font-medium text-red-600 hover:bg-red-50 rounded-sm transition-colors"
-                    style={{ fontFamily: 'var(--font-body)', letterSpacing: '0.1em' }}
+                    className="w-full min-h-[48px] text-base font-semibold text-red-700"
                   >
                     Sign out
                   </button>
@@ -506,11 +417,9 @@ export default function Navigation() {
                       setMobileOpen(false)
                       openSignInModal({ mode: 'signin' })
                     }}
-                    className="block w-full text-center py-2.5 border rounded-sm text-xs uppercase tracking-wider font-medium transition-colors"
+                    className="block w-full text-center min-h-[48px] leading-[48px] border-2 text-base font-semibold"
                     style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.1em',
-                      borderColor: 'var(--color-border)',
+                      borderColor: 'var(--color-ink)',
                       color: 'var(--color-text)',
                       backgroundColor: 'transparent',
                     }}
@@ -523,10 +432,8 @@ export default function Navigation() {
                       setMobileOpen(false)
                       openSignInModal({ mode: 'signup' })
                     }}
-                    className="block w-full text-center py-2.5 rounded-sm text-xs uppercase tracking-wider font-medium transition-all hover:opacity-90"
+                    className="block w-full text-center min-h-[48px] text-base font-semibold"
                     style={{
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.1em',
                       color: 'var(--color-on-action)',
                       backgroundColor: 'var(--color-action)',
                     }}

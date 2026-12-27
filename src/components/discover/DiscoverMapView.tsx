@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * DiscoverMapView — the full Beli-style map mode for /discover.
+ * DiscoverMapView — the map mode for /discover.
  *
  * A full-bleed interactive Google Map with score pins for the filtered
  * restaurant set, a search bar + light quick-filter chips floating over the
@@ -42,12 +42,12 @@ import {
 } from 'lucide-react'
 import RestaurantMap, { type MapBounds } from '@/components/discover/RestaurantMap'
 import { MichelinStarIcon } from '@/components/brands/BrandIcons'
-import { ScorePill } from '@/components/GastronomeScoreBadge'
+import ScorePill from '@/components/ScorePill'
 import useDiscoverResults, {
   RESULT_CAP,
 } from '@/lib/hooks/useDiscoverResults'
-import type { SearchFilters } from '@/components/search/SearchFiltersSidebar'
-import { DEFAULT_FILTERS } from '@/components/search/SearchFiltersSidebar'
+import type { SearchFilters } from '@/lib/discoverFilters'
+import { DEFAULT_FILTERS } from '@/lib/discoverFilters'
 import { gastronomeScore } from '@/lib/score'
 import { getRestaurantPhotoUrl, isStockFallbackPhoto } from '@/lib/restaurant'
 import type { Restaurant } from '@/types/database'
@@ -262,130 +262,129 @@ export default function DiscoverMapView({ city }: { city: string }) {
 
   return (
     <div className="relative w-full" style={{ height: 'calc(100dvh - 7.5rem)' }}>
-      {/* ---- floating search + quick chips (over the map) ---- */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3">
-        <div className="pointer-events-auto mx-auto w-full max-w-2xl">
-          <div
-            className="flex items-center gap-2 rounded-full border px-3 py-2 shadow-md"
-            style={{
-              backgroundColor: 'var(--color-surface)',
-              borderColor: 'var(--color-border)',
-            }}
-          >
-            <Search size={16} style={{ color: 'var(--color-text-secondary)' }} />
-            <input
-              type="text"
-              value={queryInput}
-              onChange={(e) => setQueryInput(e.target.value)}
-              placeholder={`Search the map in ${city}…`}
-              aria-label="Search restaurants on the map"
-              className="flex-1 bg-transparent text-sm outline-none"
-              style={{ color: 'var(--color-text)' }}
-            />
-            {queryInput && (
-              <button
-                type="button"
-                onClick={() => setQueryInput('')}
-                aria-label="Clear search"
-                className="rounded-full p-0.5 transition-opacity hover:opacity-70"
-                style={{ color: 'var(--color-text-secondary)' }}
-              >
-                <X size={15} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* quick filter chips — slim subset, not the 3-tier wall */}
-        <div className="pointer-events-auto mx-auto w-full max-w-2xl">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <Chip
-              label={QUALITY_STEPS[qualityIdx].label === 'Any' ? 'Quality' : QUALITY_STEPS[qualityIdx].label}
-              icon={<Sparkles size={13} />}
-              active={qualityIdx > 0}
-              onClick={() =>
-                setQualityIdx((i) => (i + 1) % QUALITY_STEPS.length)
-              }
-            />
-            <Chip
-              label="Michelin"
-              icon={<MichelinStarIcon size={12} title="Michelin" />}
-              active={michelinOnly}
-              onClick={() => setMichelinOnly((v) => !v)}
-            />
-            {cuisine && (
-              <Chip
-                label={cuisine}
-                active
-                onClick={() => setCuisine(null)}
-                trailing={<X size={12} />}
-              />
-            )}
-            {cuisineOptions
-              .filter((c) => c !== cuisine)
-              .map((c) => (
-                <Chip
-                  key={c}
-                  label={c}
-                  active={false}
-                  onClick={() => setCuisine(c)}
-                />
-              ))}
-          </div>
-        </div>
-
-        {/* "Search this area" — armed only after the viewport moves */}
-        {(boundsMoved || areaBounds) && (
-          <div className="pointer-events-auto mx-auto flex items-center gap-2">
-            {boundsMoved && (
-              <button
-                type="button"
-                onClick={handleSearchArea}
-                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:opacity-90"
-                style={{ backgroundColor: 'var(--color-action)' }}
-              >
-                <Search size={14} />
-                Search this area
-              </button>
-            )}
-            {areaBounds && (
-              <button
-                type="button"
-                onClick={clearArea}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold shadow-md transition hover:opacity-90"
-                style={{
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text)',
-                }}
-              >
-                <X size={14} />
-                Clear area
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Honesty notice: "Search this area" clamps the already-fetched, top-40
-            slice to the viewport — it does NOT re-query the DB by geography, so
-            a high-scoring city may hide lower-ranked places that are in view.
-            Surface that rather than imply full geographic coverage. */}
-        {areaBounds && capped && (
-          <div className="pointer-events-auto mx-auto max-w-2xl">
-            <p
-              className="rounded-lg px-3 py-1.5 text-xs shadow-sm"
-              style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text-secondary)' }}
-            >
-              Showing the city&rsquo;s top {RESULT_CAP} by score within this area — refine
-              filters to surface more.
-            </p>
-          </div>
-        )}
-      </div>
-
       {/* ---- desktop: map + side panel ; mobile: full map + sheet ---- */}
       <div className="flex h-full w-full">
         {/* Map (full-bleed; on desktop it shares with the side panel) */}
-        <div className="relative h-full flex-1">
+        <div className="relative h-full flex-1 min-w-0">
+          {/* ---- floating search + quick chips (over the map) ---- */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3">
+            <div className="pointer-events-auto mx-auto w-full max-w-2xl">
+              <div
+                className="flex items-center gap-2 border-2 px-3 min-h-[48px]"
+                style={{
+                  backgroundColor: 'var(--color-surface)',
+                  borderColor: 'var(--color-ink)',
+                }}
+              >
+                <Search size={16} style={{ color: 'var(--color-text-secondary)' }} />
+                <input
+                  type="text"
+                  value={queryInput}
+                  onChange={(e) => setQueryInput(e.target.value)}
+                  placeholder={`Search the map in ${city}…`}
+                  aria-label="Search restaurants on the map"
+                  className="flex-1 bg-transparent text-sm outline-none"
+                  style={{ color: 'var(--color-text)' }}
+                />
+                {queryInput && (
+                  <button
+                    type="button"
+                    onClick={() => setQueryInput('')}
+                    aria-label="Clear search"
+                    className="rounded-full p-0.5 transition-opacity hover:opacity-70"
+                    style={{ color: 'var(--color-text-secondary)' }}
+                  >
+                    <X size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* quick filter chips — slim subset, not the 3-tier wall */}
+            <div className="pointer-events-auto mx-auto w-full max-w-2xl">
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <Chip
+                  label={QUALITY_STEPS[qualityIdx].label === 'Any' ? 'Quality' : QUALITY_STEPS[qualityIdx].label}
+                  icon={<Sparkles size={13} />}
+                  active={qualityIdx > 0}
+                  onClick={() =>
+                    setQualityIdx((i) => (i + 1) % QUALITY_STEPS.length)
+                  }
+                />
+                <Chip
+                  label="Michelin"
+                  icon={<MichelinStarIcon size={12} title="Michelin" />}
+                  active={michelinOnly}
+                  onClick={() => setMichelinOnly((v) => !v)}
+                />
+                {cuisine && (
+                  <Chip
+                    label={cuisine}
+                    active
+                    onClick={() => setCuisine(null)}
+                    trailing={<X size={12} />}
+                  />
+                )}
+                {cuisineOptions
+                  .filter((c) => c !== cuisine)
+                  .map((c) => (
+                    <Chip
+                      key={c}
+                      label={c}
+                      active={false}
+                      onClick={() => setCuisine(c)}
+                    />
+                  ))}
+              </div>
+            </div>
+
+            {/* "Search this area" — armed only after the viewport moves */}
+            {(boundsMoved || areaBounds) && (
+              <div className="pointer-events-auto mx-auto flex items-center gap-2">
+                {boundsMoved && (
+                  <button
+                    type="button"
+                    onClick={handleSearchArea}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                    style={{ backgroundColor: 'var(--color-action)' }}
+                  >
+                    <Search size={14} />
+                    Search this area
+                  </button>
+                )}
+                {areaBounds && (
+                  <button
+                    type="button"
+                    onClick={clearArea}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-semibold transition hover:opacity-90"
+                    style={{
+                      backgroundColor: 'var(--color-surface)',
+                      color: 'var(--color-text)',
+                    }}
+                  >
+                    <X size={14} />
+                    Clear area
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Honesty notice: "Search this area" clamps the already-fetched, top-40
+                slice to the viewport — it does NOT re-query the DB by geography, so
+                a high-scoring city may hide lower-ranked places that are in view.
+                Surface that rather than imply full geographic coverage. */}
+            {areaBounds && capped && (
+              <div className="pointer-events-auto mx-auto max-w-2xl">
+                <p
+                  className="px-3 py-1.5 text-xs "
+                  style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text-secondary)' }}
+                >
+                  Showing the city&rsquo;s top {RESULT_CAP} by score within this area — refine
+                  filters to surface more.
+                </p>
+              </div>
+            )}
+          </div>
           <RestaurantMap
             restaurants={visible}
             selectedId={selectedId}
@@ -427,7 +426,7 @@ export default function DiscoverMapView({ city }: { city: string }) {
           {/* result-count chip, top-left under the controls on desktop */}
           <div className="absolute left-3 top-32 z-10 hidden sm:block">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold shadow-md"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold "
               style={{
                 backgroundColor: 'var(--color-surface)',
                 color: 'var(--color-text)',
@@ -462,7 +461,7 @@ export default function DiscoverMapView({ city }: { city: string }) {
 
       {/* Mobile draggable bottom sheet — synced list */}
       <div
-        className="absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-3xl shadow-2xl transition-[height] duration-200 lg:hidden"
+        className="absolute inset-x-0 bottom-0 z-30 flex flex-col rounded-t-3xl transition-[height] duration-200 lg:hidden"
         style={{
           height: sheetHeight,
           backgroundColor: 'var(--color-surface)',
@@ -538,20 +537,11 @@ function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className="flex flex-shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold shadow-sm transition-colors"
+      className="flex flex-shrink-0 items-center gap-1.5 border-2 px-3 min-h-[44px] text-sm font-semibold"
       style={
         active
-          ? {
-              backgroundColor:
-                'color-mix(in srgb, var(--color-action) 12%, var(--color-surface))',
-              borderColor: 'var(--color-action)',
-              color: 'var(--color-action)',
-            }
-          : {
-              backgroundColor: 'var(--color-surface)',
-              borderColor: 'var(--color-border)',
-              color: 'var(--color-text)',
-            }
+          ? { backgroundColor: 'var(--color-sky)', borderColor: 'var(--color-ink)' }
+          : { backgroundColor: 'var(--color-surface)', borderColor: 'var(--color-ink)' }
       }
     >
       {icon}
@@ -594,7 +584,7 @@ function NearMeButton({
         type="button"
         onClick={locate}
         aria-label="Center map on my location"
-        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-md transition hover:opacity-90"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white transition hover:opacity-90"
         style={{ color: 'var(--color-action)' }}
       >
         <Crosshair size={20} className={busy ? 'animate-pulse' : ''} />
@@ -603,7 +593,7 @@ function NearMeButton({
         <span
           role="status"
           aria-live="polite"
-          className="max-w-[12rem] rounded-lg px-2.5 py-1.5 text-xs shadow-md"
+          className="max-w-[12rem] px-2.5 py-1.5 text-xs "
           style={{ backgroundColor: 'var(--color-surface)', color: 'var(--color-text)' }}
         >
           {error}
@@ -628,7 +618,7 @@ function PreviewCard({
 
   return (
     <div
-      className="relative flex gap-3 overflow-hidden rounded-2xl border p-2.5 shadow-xl"
+      className="relative flex gap-3 overflow-hidden border p-2.5 "
       style={{
         backgroundColor: 'var(--color-surface)',
         borderColor: 'var(--color-border)',
@@ -640,7 +630,7 @@ function PreviewCard({
         aria-label={restaurant.name}
       />
       <div
-        className="relative z-[1] h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl bg-gray-100"
+        className="relative z-[1] h-16 w-16 flex-shrink-0 overflow-hidden bg-gray-100"
         aria-hidden="true"
       >
         {photo ? (
@@ -682,7 +672,6 @@ function PreviewCard({
       <div className="relative z-[1] min-w-0 flex-1 py-0.5">
         <h3
           className="truncate text-sm font-bold"
-          style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}
           title={restaurant.name}
         >
           {restaurant.name}
@@ -751,7 +740,7 @@ function ResultList({
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="h-20 animate-pulse rounded-xl"
+            className="h-20 animate-pulse "
             style={{ backgroundColor: 'var(--color-skeleton-base)' }}
           />
         ))}
@@ -773,7 +762,7 @@ function ResultList({
           <button
             type="button"
             onClick={onClearArea}
-            className="mt-1 rounded-full px-4 py-1.5 text-xs font-semibold text-white"
+            className="mt-1 px-4 py-1.5 text-xs font-semibold text-white"
             style={{ backgroundColor: 'var(--color-action)' }}
           >
             Clear area
@@ -786,7 +775,7 @@ function ResultList({
   return (
     <div className="h-full overflow-y-auto overscroll-contain px-3 py-2">
       <p
-        className="px-1 pb-2 pt-1 text-[11px] font-bold uppercase tracking-wider"
+        className="px-1 pb-2 pt-1 text-xs font-bold"
         style={{ color: 'var(--color-text-secondary)' }}
       >
         {count} place{count === 1 ? '' : 's'}
@@ -830,7 +819,7 @@ function ResultRow({
       }}
     >
       <div
-        className="relative flex cursor-pointer gap-3 rounded-xl border p-2 transition-colors"
+        className="relative flex cursor-pointer gap-3 border p-2 transition-colors"
         style={
           selected
             ? {
@@ -863,7 +852,7 @@ function ResultRow({
           }}
         />
         <div
-          className="relative z-[1] h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-gray-100"
+          className="relative z-[1] h-14 w-14 flex-shrink-0 overflow-hidden bg-gray-100"
           aria-hidden="true"
         >
           {photo ? (

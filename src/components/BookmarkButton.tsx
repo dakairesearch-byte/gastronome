@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, BookmarkCheck, Check, Plus } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, ListPlus, Plus } from 'lucide-react'
 import {
   createCollection,
   toggleFavorite,
@@ -10,6 +10,7 @@ import {
   useFavorites,
 } from '@/lib/collections'
 import { createClient } from '@/lib/supabase/client'
+import AnchoredLayer from '@/components/AnchoredLayer'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 import { recordPositiveEvent } from '@/lib/taste'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
@@ -18,9 +19,8 @@ interface BookmarkButtonProps {
   restaurantId: string
   /**
    * Presentation variant.
-   *   - `hero` (default) — translucent white-on-dark pill matching the
-   *     dark hero on the restaurant detail page, sits next to Share.
-   *   - `card` — smaller, dark-on-light round icon for restaurant cards.
+   *   - `hero` (default): two labelled buttons, for the restaurant page.
+   *   - `card`: two icon buttons.
    */
   variant?: 'hero' | 'card'
   className?: string
@@ -32,12 +32,11 @@ interface BookmarkButtonProps {
  * Bookmark toggle + "save to collection" popover.
  *
  * Primary tap: toggles the flat favorites list (shows up on the home
- * "Your Favorites" rail). A small ▾ affordance opens a popover that
+ * "Your Favorites" rail). The list button opens a popover that
  * lets users drop the restaurant into any named collection, or create
  * a new one inline.
  *
- * All state lives in `src/lib/collections.ts` under localStorage — no
- * auth / DB dependency yet, so bookmarks don't sync across devices.
+ * State lives in `src/lib/collections.ts`, which syncs it to the account.
  */
 export default function BookmarkButton({
   restaurantId,
@@ -54,6 +53,8 @@ export default function BookmarkButton({
   const [toast, setToast] = useState<string | null>(null)
   const [lastAction, setLastAction] = useState<'favorited' | 'unfavorited' | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null)
 
   const isFavorite = favorites.includes(restaurantId)
 
@@ -97,12 +98,17 @@ export default function BookmarkButton({
   useEffect(() => {
     if (!open) return
     function onDocMouseDown(e: MouseEvent) {
-      if (!rootRef.current) return
-      if (!rootRef.current.contains(e.target as Node)) setOpen(false)
+      const target = e.target as Node
+      if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setOpen(false)
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      menuButtonRef.current?.focus()
     }
+    // The menu sits at the end of the page, so move the keyboard into it.
+    menuRef.current?.querySelector<HTMLElement>('[role="checkbox"], input')
+      ?.focus({ preventScroll: true })
     document.addEventListener('mousedown', onDocMouseDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -176,20 +182,16 @@ export default function BookmarkButton({
 
   const buttonClass =
     variant === 'hero'
-      ? `inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs font-medium text-gray-200 border border-white/10 transition-colors ${
-          isFavorite ? 'bg-white/20 text-white' : ''
-        }`
-      : `inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/90 hover:bg-white shadow-md text-gray-700 transition-colors ${
-          isFavorite ? 'text-[var(--color-action)]' : ''
-        }`
+      ? 'inline-flex items-center gap-2 px-5 min-h-[48px] font-bold action-cta'
+      : 'inline-flex items-center justify-center w-11 h-11 hover:bg-[var(--color-sky-soft)]'
 
   const chevronClass =
     variant === 'hero'
-      ? 'inline-flex items-center justify-center w-7 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs text-gray-200 border border-white/10 transition-colors'
-      : 'inline-flex items-center justify-center w-9 h-11 rounded-full bg-white/90 hover:bg-white shadow-md text-gray-700 text-xs transition-colors'
+      ? 'inline-flex items-center gap-2 px-5 min-h-[48px] font-bold border-2 border-[var(--color-ink)] hover:bg-white/40'
+      : 'inline-flex items-center justify-center w-11 h-11 hover:bg-[var(--color-sky-soft)]'
 
   return (
-    <div ref={rootRef} className={`relative inline-flex items-stretch gap-1 ${className}`}>
+    <div ref={rootRef} className={`relative inline-flex items-stretch ${variant === 'hero' ? 'gap-2.5 flex-wrap' : ''} ${className}`}>
       <button
         type="button"
         onClick={handleToggleFavorite}
@@ -207,55 +209,65 @@ export default function BookmarkButton({
         title={!user ? 'Sign in to save' : undefined}
         className={buttonClass}
       >
-        {isFavorite ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />}
+        {isFavorite ? (
+          <BookmarkCheck size={20} strokeWidth={2.4} aria-hidden="true" />
+        ) : (
+          <Bookmark size={20} aria-hidden="true" />
+        )}
         {variant === 'hero' && (isFavorite ? 'Saved' : 'Save')}
       </button>
 
       <button
+        ref={menuButtonRef}
         type="button"
         onClick={handleOpenCollections}
         aria-expanded={open}
-        aria-haspopup="menu"
-        aria-label="Save to a named list"
-        title="Save to a named list"
+        aria-haspopup="dialog"
+        aria-label="Add to a list"
+        title="Add to a list"
         className={chevronClass}
       >
-        <span aria-hidden="true">▾</span>
+        <ListPlus size={20} aria-hidden="true" />
+        {variant === 'hero' && 'Add to a list'}
       </button>
 
       {toast && (
+        <AnchoredLayer anchor={rootRef}>
         <div
           role="status"
-          className="absolute right-0 top-full mt-2 flex items-center gap-3 px-3 py-1.5 rounded-md shadow-lg bg-gray-900 text-white text-xs whitespace-nowrap z-50"
+          className="flex items-center gap-3 px-3 py-1.5 bg-gray-900 text-white text-xs whitespace-nowrap"
         >
           <span>{toast}</span>
           {lastAction && (
             <button
               type="button"
               onClick={handleUndoFavorite}
-              className="text-white/90 hover:text-white font-semibold uppercase tracking-wider underline-offset-2 underline"
+              className="text-white/90 hover:text-white font-semibold underline-offset-2 underline"
               aria-label="Undo"
             >
               Undo
             </button>
           )}
         </div>
+        </AnchoredLayer>
       )}
 
       {open && (
+        <AnchoredLayer anchor={rootRef} layerRef={menuRef}>
         <div
-          role="menu"
-          className="absolute right-0 top-full mt-2 w-72 rounded-lg shadow-xl border border-gray-200 bg-white text-gray-900 z-50 overflow-hidden"
+          role="dialog"
+          aria-label="Add to a list"
+          className="w-72 border border-gray-200 bg-white text-gray-900 overflow-hidden"
         >
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wider font-semibold text-gray-500">
-              Save to collection
+            <p className="text-xs font-semibold text-gray-500">
+              Add to a list
             </p>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close"
-              className="-m-2.5 p-2.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="-m-2.5 p-2.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-gray-400 hover:bg-gray-100 hover:text-gray-600"
             >
               ×
             </button>
@@ -264,7 +276,7 @@ export default function BookmarkButton({
           <div className="max-h-56 overflow-y-auto">
             {collections.length === 0 ? (
               <p className="px-4 py-3 text-sm text-gray-500">
-                No collections yet. Create one below.
+                No lists yet. Name one below.
               </p>
             ) : (
               collections.map((c) => {
@@ -273,7 +285,7 @@ export default function BookmarkButton({
                   <button
                     key={c.id}
                     type="button"
-                    role="menuitemcheckbox"
+                    role="checkbox"
                     aria-checked={included}
                     onClick={() => toggleInCollection(c.id, restaurantId)}
                     className="flex items-center justify-between w-full px-4 py-2.5 text-sm hover:bg-gray-50 transition-colors"
@@ -306,7 +318,8 @@ export default function BookmarkButton({
                   }
                 }}
                 maxLength={80}
-                placeholder="New collection…"
+                placeholder="New list…"
+                aria-label="New list name"
                 className="flex-1 px-3 py-2 border border-gray-200 text-sm outline-none focus:border-[var(--color-action)] focus:ring-1 focus:ring-[var(--color-action)]"
                 style={{ borderRadius: 'var(--r-input)' }}
               />
@@ -314,8 +327,8 @@ export default function BookmarkButton({
                 type="button"
                 onClick={handleCreateCollection}
                 disabled={!newName.trim()}
-                aria-label="Create collection"
-                className="action-cta inline-flex items-center justify-center w-9 h-9 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label="Create list"
+                className="action-cta inline-flex items-center justify-center w-9 h-9 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus size={16} />
               </button>
@@ -323,6 +336,7 @@ export default function BookmarkButton({
             {error && <p className="mt-1.5 text-xs text-red-600">{error}</p>}
           </div>
         </div>
+        </AnchoredLayer>
       )}
     </div>
   )

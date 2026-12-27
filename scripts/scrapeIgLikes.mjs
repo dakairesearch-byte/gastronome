@@ -2,12 +2,12 @@
 // facebookexternalhit crawler UA (browser UA returns an empty JS shell). No Apify. Resume-safe.
 // Only writes when a real count is parsed (never nulls on a miss).
 //
-// Usage: node scripts/scrapeIgLikes.mjs [--limit=N]
+// Usage: npx tsx scripts/scrapeIgLikes.mjs [--limit=N]
+import { loadEnv } from './lib/env';
 import fs from 'node:fs'; import path from 'node:path';
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
-const env = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-  .split('\n').filter(l => l.includes('=') && !l.trim().startsWith('#'))
-  .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; }));
+loadEnv();
+const env = process.env;
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL, SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 const FB = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 const args = process.argv.slice(2);

@@ -2,12 +2,12 @@
 // page JSON (stats.diggCount / playCount). No Apify. Resume-safe. Only writes when stats are found
 // (never nulls on a miss, so transient blocks don't destroy data).
 //
-// Usage: node scripts/scrapeTiktokEngagement.mjs [--limit=N] [--only-zero]
+// Usage: npx tsx scripts/scrapeTiktokEngagement.mjs [--limit=N] [--only-zero]
+import { loadEnv } from './lib/env';
 import fs from 'node:fs'; import path from 'node:path';
 const ROOT = decodeURIComponent(new URL('..', import.meta.url).pathname);
-const env = Object.fromEntries(fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8')
-  .split('\n').filter(l => l.includes('=') && !l.trim().startsWith('#'))
-  .map(l => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; }));
+loadEnv();
+const env = process.env;
 const SUPA = env.NEXT_PUBLIC_SUPABASE_URL, SKEY = env.SUPABASE_SERVICE_ROLE_KEY;
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const H = { 'User-Agent': UA, 'Accept-Language': 'en-US,en;q=0.9', 'Accept': 'text/html' };

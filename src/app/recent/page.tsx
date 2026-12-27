@@ -10,6 +10,7 @@ import FeedFilterChips, {
 } from '@/components/feed/FeedFilterChips'
 import EventCard from '@/components/feed/EventCard'
 import EmptyState from '@/components/EmptyState'
+import PageHeader from '@/components/PageHeader'
 
 export const revalidate = 60
 
@@ -71,38 +72,11 @@ export default async function RecentPage({
   ].filter((s) => s.events.length > 0)
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero */}
-      <section
-        className="text-white"
-        style={{
-          background:
-            'linear-gradient(to bottom right, var(--color-secondary), var(--color-secondary) 60%, var(--color-accent))',
-        }}
-      >
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10 sm:py-12">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock size={22} style={{ color: 'var(--color-accent)' }} />
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              What&apos;s new
-            </h1>
-          </div>
-          <p className="text-gray-400 text-sm">
-            The latest activity across Gastronome — new restaurants, videos,
-            reviews, and photos, grouped by day.
-          </p>
-        </div>
-      </section>
-
-      {/* Sticky filter chips */}
-      <div className="sticky top-16 md:top-20 z-20 bg-gray-50/95 backdrop-blur-sm border-b border-gray-100">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3">
-          <FeedFilterChips active={filter} />
-        </div>
-      </div>
-
-      {/* Body */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <>
+      <PageHeader title="What's new" intro="Restaurants, videos, reviews and photos added in the last 30 days.">
+        <FeedFilterChips active={filter} />
+      </PageHeader>
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         {sections.length === 0 ? (
           <EmptyState
             icon={Clock}
@@ -117,13 +91,8 @@ export default async function RecentPage({
           <div className="space-y-10">
             {sections.map(({ title, events: sectionEvents }) => (
               <section key={title}>
-                <h2 className="text-sm font-bold uppercase tracking-wide text-gray-500 mb-3">
-                  {title}
-                  <span className="ml-2 text-gray-400 font-medium normal-case">
-                    ({sectionEvents.length})
-                  </span>
-                </h2>
-                <div className="space-y-3">
+                <h2 className="text-3xl mb-2">{title}</h2>
+                <div>
                   {sectionEvents.map((e) => (
                     <EventCard key={e.id} event={e} />
                   ))}
@@ -133,6 +102,6 @@ export default async function RecentPage({
           </div>
         )}
       </div>
-    </div>
+    </>
   )
 }
