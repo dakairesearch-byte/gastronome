@@ -3,7 +3,7 @@
 import { MapPin } from 'lucide-react'
 import SourceRatingsBar from './SourceRatingsBar'
 import AccoladesBadges from './AccoladesBadges'
-import { ScorePill } from './GastronomeScoreBadge'
+import ScorePill from '@/components/ScorePill'
 import { gastronomeScore } from '@/lib/score'
 import type { Restaurant } from '@/types/database'
 
@@ -41,7 +41,7 @@ export default function OnboardingRestaurantPreview({
   return (
     <div
       role="presentation"
-      className="rounded-sm overflow-hidden shadow-sm"
+      className="overflow-hidden "
       style={{
         backgroundColor: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
@@ -60,8 +60,8 @@ export default function OnboardingRestaurantPreview({
             className="absolute inset-0 w-full h-full object-cover"
           />
           <span
-            className="absolute top-2 left-2 px-2 py-0.5 backdrop-blur-sm text-white text-[10px] font-bold uppercase tracking-wide rounded-sm"
-            style={{ backgroundColor: 'var(--color-primary)', opacity: 0.9, letterSpacing: '0.1em' }}
+            className="absolute top-2 left-2 px-2 py-0.5 backdrop-blur-sm text-white text-xs font-bold "
+            style={{ backgroundColor: 'var(--color-action)', opacity: 0.9 }}
           >
             Preview
           </span>
@@ -76,7 +76,7 @@ export default function OnboardingRestaurantPreview({
         <div className="flex items-start justify-between gap-2">
           <h4
             className="text-sm line-clamp-1"
-            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)', fontWeight: 500 }}
+            style={{ color: 'var(--color-text)', fontWeight: 500 }}
           >
             {restaurant.name}
           </h4>
@@ -93,11 +93,10 @@ export default function OnboardingRestaurantPreview({
         <div className="flex items-center gap-1.5 flex-wrap">
           {restaurant.cuisine && restaurant.cuisine !== 'Restaurant' && (
             <span
-              className="px-1.5 py-0.5 rounded-sm text-[10px]"
+              className="px-1.5 py-0.5 text-xs"
               style={{
                 backgroundColor: 'var(--color-background)',
                 color: 'var(--color-accent)',
-                fontFamily: 'var(--font-body)',
                 fontWeight: 500,
               }}
             >
@@ -105,8 +104,8 @@ export default function OnboardingRestaurantPreview({
             </span>
           )}
           <span
-            className="flex items-center gap-0.5 text-[11px]"
-            style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+            className="flex items-center gap-0.5 text-xs"
+            style={{ color: 'var(--color-text-secondary)' }}
           >
             <MapPin size={10} />
             {restaurant.neighborhood || restaurant.city}

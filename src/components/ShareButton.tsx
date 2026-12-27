@@ -103,21 +103,21 @@ export default function ShareButton({
           isCopied ? 'Link copied' : isError ? state.message : 'Share restaurant'
         }
         aria-live="polite"
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs font-medium text-gray-200 border border-white/10 transition-colors ${className}`}
+        className={`inline-flex items-center gap-2 px-5 min-h-[48px] font-bold border-2 border-[var(--color-ink)] hover:bg-white/40 ${className}`}
       >
         {isCopied ? (
-          <Check size={14} />
+          <Check size={20} />
         ) : isError ? (
-          <AlertCircle size={14} />
+          <AlertCircle size={20} />
         ) : (
-          <Share2 size={14} />
+          <Share2 size={20} />
         )}
         {isCopied ? 'Copied' : isError ? 'Error' : 'Share'}
       </button>
       {(isCopied || isError) && (
         <div
           role="status"
-          className={`absolute right-0 top-full mt-2 px-3 py-1.5 rounded-md shadow-lg text-xs whitespace-nowrap z-50 ${
+          className={`absolute right-0 top-full mt-2 px-3 py-1.5 text-xs whitespace-nowrap z-50 ${
             isError ? 'bg-red-600 text-white' : 'bg-gray-900 text-white'
           }`}
         >

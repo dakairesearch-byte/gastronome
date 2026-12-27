@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Read from disk when a share image is drawn; see src/lib/og/card.tsx.
+  outputFileTracingIncludes: { '/**/opengraph-image*': ['./src/lib/og/*.ttf'] },
   images: {
     remotePatterns: [
       // Supabase Storage (restaurant/review photos)

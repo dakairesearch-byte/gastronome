@@ -10,7 +10,7 @@
  *
  *   - BROWSE (default) — the legible Top-10 Trending + editorial collections
  *     surface (<DiscoverBrowse>).
- *   - MAP — a full Beli-style interactive map (<DiscoverMapView>).
+ *   - MAP — an interactive map (<DiscoverMapView>).
  *
  * A persistent global search input sits above both modes. The moment the user
  * types a query, search RESULTS take over the body (<DiscoverSearchResults>),
@@ -32,6 +32,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { LayoutGrid, Map as MapIcon, Search, X } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
 import DiscoverBrowse from '@/components/discover/DiscoverBrowse'
 import DiscoverMapView from '@/components/discover/DiscoverMapView'
 import DiscoverSearchResults from '@/components/discover/DiscoverSearchResults'
@@ -148,31 +149,8 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
   const searching = query.trim().length > 0
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--color-background)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-5">
-        {/* Header: title + active city */}
-        <div className="flex items-end justify-between gap-3 flex-wrap">
-          <div>
-            <h1
-              className="text-3xl sm:text-4xl"
-              style={{
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 600,
-                letterSpacing: '-0.01em',
-                color: 'var(--color-text)',
-              }}
-            >
-              Discover
-            </h1>
-            <p className="text-sm mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Browse what&rsquo;s trending in{' '}
-              <span style={{ color: 'var(--color-text)', fontWeight: 600 }}>{city}</span>, or
-              search across everything.
-            </p>
-          </div>
-        </div>
-
-        {/* Persistent global search — always visible above the mode content */}
+    <>
+      <PageHeader title={`Discover ${city}`}>
         <form
           role="search"
           onSubmit={(e) => {
@@ -182,10 +160,9 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
           className="relative max-w-2xl"
         >
           <Search
-            size={18}
+            size={20}
             aria-hidden="true"
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-            style={{ color: 'var(--color-text-secondary)' }}
+            className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
           />
           <input
             ref={searchInputRef}
@@ -194,47 +171,30 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
             enterKeyHint="search"
             value={draft}
             onChange={(e) => handleType(e.target.value)}
-            placeholder="Search restaurants, dishes, neighborhoods…"
-            aria-label="Search restaurants, dishes, neighborhoods"
-            className="w-full pl-10 pr-10 py-3 rounded-xl transition focus:outline-none"
-            style={{
-              color: 'var(--color-text)',
-              backgroundColor: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              fontFamily: 'var(--font-body)',
-            }}
+            placeholder="Dish, restaurant or area"
+            aria-label="Search dishes, restaurants and neighborhoods"
+            className="w-full pl-12 pr-12 h-14"
+            style={{ backgroundColor: 'var(--color-surface)' }}
           />
           {draft && (
             <button
               type="button"
               onClick={clearQuery}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 transition-colors"
-              style={{ color: 'var(--color-text-secondary)' }}
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-12 h-12 inline-flex items-center justify-center"
             >
-              <X size={16} aria-hidden="true" />
+              <X size={20} aria-hidden="true" />
             </button>
           )}
         </form>
 
-        {/* Browse | Map toggle — always visible. De-emphasized (neither
-            pressed) while a search query or a collection deep-link overrides
-            the mode body; clicking a tab clears both and returns to it. */}
-        <div className="flex items-center gap-3">
-          <div
-            className="inline-flex items-center gap-0.5 p-0.5 rounded-lg border"
-            style={{
-              borderColor: 'var(--color-border)',
-              backgroundColor: 'var(--color-surface)',
-            }}
-            role="group"
-            aria-label="Discover mode"
-          >
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="inline-flex" role="group" aria-label="Show as">
             {(
               [
                 { key: 'browse', label: 'Browse', Icon: LayoutGrid },
                 { key: 'map', label: 'Map', Icon: MapIcon },
-              ] as { key: Mode; label: string; Icon: typeof LayoutGrid }[]
+              ] as const
             ).map(({ key, label, Icon }) => {
               const active = !searching && !collection && mode === key
               return (
@@ -244,9 +204,7 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
                   aria-pressed={active}
                   aria-label={`${label} mode`}
                   onClick={() => {
-                    // One coalesced URL patch: clear the query + any collection
-                    // deep-link AND set the mode in a single replace(), so the
-                    // two writes can't clobber each other off the same snapshot.
+                    // One change to the URL, so the parts can't overwrite each other.
                     setDraft('')
                     patchParams({
                       q: null,
@@ -256,52 +214,31 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
                       mode: key === 'browse' ? null : key,
                     })
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors"
-                  style={
-                    active
-                      ? {
-                          backgroundColor: 'var(--color-action)',
-                          color: 'var(--color-on-action)',
-                        }
-                      : { color: 'var(--color-text-secondary)' }
-                  }
+                  className="inline-flex items-center gap-2 px-4 min-h-[44px] font-semibold border-2 -ml-0.5 first:ml-0 border-[var(--color-ink)]"
+                  style={active ? { backgroundColor: 'var(--color-ink)', color: '#fff' } : undefined}
                 >
-                  <Icon size={14} />
-                  <span>{label}</span>
+                  <Icon size={18} aria-hidden="true" />
+                  {label}
                 </button>
               )
             })}
           </div>
-
-          {searching ? (
-            <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-              Showing search results ·{' '}
-              <button
-                type="button"
-                onClick={clearQuery}
-                className="font-semibold underline-offset-2 hover:underline"
-                style={{ color: 'var(--color-action)' }}
-              >
-                back to {mode === 'map' ? 'map' : 'browse'}
-              </button>
-            </span>
-          ) : collection ? (
-            <span className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
-              Viewing a collection ·{' '}
-              <button
-                type="button"
-                onClick={() =>
-                  patchParams({ preset: null, accolade: null, cuisine: null })
-                }
-                className="font-semibold underline-offset-2 hover:underline"
-                style={{ color: 'var(--color-action)' }}
-              >
-                back to browse
-              </button>
-            </span>
-          ) : null}
+          {(searching || collection) && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft('')
+                patchParams({ q: null, preset: null, accolade: null, cuisine: null })
+              }}
+              className="min-h-[44px] font-semibold underline underline-offset-4"
+            >
+              {searching ? 'Clear search' : 'Close this list'}
+            </button>
+          )}
         </div>
+      </PageHeader>
 
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         {/* Body — render priority: search query > collection deep-link >
             map mode > browse (default). */}
         {searching ? (
@@ -314,32 +251,11 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
           <DiscoverBrowse city={city} />
         )}
       </div>
-    </div>
+    </>
   )
 }
 
-/** The heading and placeholder bars, shown while the page loads. */
+/** The header alone, shown while the page loads. */
 export function DiscoverShellFallback() {
-  return (
-    <div className="min-h-screen" style={{ backgroundColor: 'var(--color-background)' }}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-5">
-        <div>
-          <h1
-            className="text-3xl sm:text-4xl mb-2"
-            style={{
-              fontFamily: 'var(--font-heading)',
-              fontWeight: 600,
-              letterSpacing: '-0.01em',
-              color: 'var(--color-text)',
-            }}
-          >
-            Discover
-          </h1>
-          <div className="animate-shimmer h-4 w-80 max-w-full rounded" />
-        </div>
-        <div className="animate-shimmer h-12 rounded-xl max-w-2xl" />
-        <div className="animate-shimmer h-9 w-44 rounded-lg" />
-      </div>
-    </div>
-  )
+  return <PageHeader title="Discover" />
 }

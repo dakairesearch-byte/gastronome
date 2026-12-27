@@ -51,7 +51,7 @@ export default async function RestaurantAdminPage({
           </p>
         </div>
 
-        <section className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+        <section className="bg-white border border-gray-200 p-6 space-y-4">
           <div>
             <h2 className="text-base font-bold text-gray-900">Instagram</h2>
             <p className="text-xs text-gray-500 mt-0.5">
@@ -63,7 +63,7 @@ export default async function RestaurantAdminPage({
 
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400">
+              <dt className="text-xs text-gray-400">
                 Current handle
               </dt>
               <dd className="text-gray-900 font-medium mt-0.5">
@@ -71,7 +71,7 @@ export default async function RestaurantAdminPage({
               </dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wide text-gray-400">
+              <dt className="text-xs text-gray-400">
                 Instagram videos on file
               </dt>
               <dd className="text-gray-900 font-medium mt-0.5">

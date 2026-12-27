@@ -89,10 +89,10 @@ export default function AdminInstagramForm({
           value={handle}
           onChange={(e) => setHandle(e.target.value)}
           placeholder="carbonenyc"
-          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[var(--color-action)] focus:border-transparent outline-none transition text-sm"
+          className="w-full px-3 py-2 border border-gray-200 focus:ring-2 focus:ring-[var(--color-action)] focus:border-transparent outline-none transition text-sm"
           autoComplete="off"
         />
-        <p className="text-[11px] text-gray-400 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           Leave blank to clear. Accepts a raw handle, <code>@handle</code>, or a
           full profile URL.
         </p>
@@ -111,9 +111,9 @@ export default function AdminInstagramForm({
           onChange={(e) => setReelUrlsText(e.target.value)}
           rows={6}
           placeholder={'https://www.instagram.com/reel/ABC123/\nhttps://www.instagram.com/p/XYZ789/'}
-          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[var(--color-action)] focus:border-transparent outline-none transition text-sm font-mono"
+          className="w-full px-3 py-2 border border-gray-200 focus:ring-2 focus:ring-[var(--color-action)] focus:border-transparent outline-none transition text-sm font-mono"
         />
-        <p className="text-[11px] text-gray-400 mt-1">
+        <p className="text-xs text-gray-400 mt-1">
           Accepts <code>/reel/</code>, <code>/reels/</code>, <code>/p/</code>,
           and <code>/tv/</code> URLs. Invalid lines are skipped and reported.
         </p>
@@ -122,19 +122,19 @@ export default function AdminInstagramForm({
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex items-center justify-center px-4 py-2 bg-[var(--color-action)] text-[var(--color-on-action)] rounded-lg hover:bg-[var(--color-action-hover)] transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center px-4 py-2 bg-[var(--color-action)] text-[var(--color-on-action)] hover:bg-[var(--color-action-hover)] transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {isPending ? 'Saving…' : 'Save'}
       </button>
 
       {result.kind === 'error' && (
-        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-sm">
           {result.message}
         </div>
       )}
 
       {result.kind === 'success' && (
-        <div className="p-3 bg-[var(--color-action)]/10 border border-[var(--color-action)]/30 text-[var(--color-action)] rounded-lg text-sm space-y-1">
+        <div className="p-3 bg-[var(--color-action)]/10 border border-[var(--color-action)]/30 text-[var(--color-action)] text-sm space-y-1">
           <p>
             {result.handleUpdated ? 'Handle saved. ' : ''}
             {result.inserted > 0

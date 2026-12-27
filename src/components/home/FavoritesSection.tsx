@@ -1,15 +1,10 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { Star } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useFavorites } from '@/lib/collections'
-import { displayCuisine, getRestaurantPhotoUrl } from '@/lib/restaurant'
-import { formatRating } from '@/lib/format'
 import type { Restaurant } from '@/types/database'
-// [sweep-2026-05-26-v3 R2] SectionHeader moved inside component so the
-// heading only renders when there are actual favorites (empty/loading = no header).
+import RestaurantCard from '@/components/RestaurantCard'
 import SectionHeader from '@/components/SectionHeader'
 
 /**
@@ -47,9 +42,7 @@ export default function FavoritesSection() {
       const supabase = createClient()
       const { data, error } = await supabase
         .from('restaurants')
-        .select(
-          'id, name, cuisine, photo_url, google_photo_url, yelp_photo_url, google_rating, yelp_rating'
-        )
+        .select('*')
         .in('id', sliceIds)
       if (cancelled) return
       if (error) {
@@ -76,72 +69,16 @@ export default function FavoritesSection() {
     }
   }, [key, ids])
 
-  // [sweep-2026-05-26-v3 R2] Loading and empty states return null — heading
-  // is included only with real content so no orphan header floats above
-  // blank space. Loading skeleton is transient; empty state was already
-  // surfaced by the page comment, so null is cleaner.
-  if (loading) {
-    return null
-  }
-
-  if (restaurants.length === 0) {
-    return null
-  }
+  if (loading || restaurants.length === 0) return null
 
   return (
-    <>
-      <SectionHeader title="Your favorites" />
-      <div className="space-y-3">
-      {restaurants.map((r) => {
-        const photo = getRestaurantPhotoUrl(r)
-        const rating = formatRating(r.google_rating ?? r.yelp_rating)
-        return (
-          <Link
-            key={r.id}
-            href={`/restaurants/${r.id}`}
-            className="flex items-center gap-5 p-5 cursor-pointer transition-all hover:shadow-lg rounded-sm"
-            style={{ backgroundColor: 'var(--color-surface)' }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt={r.name} className="w-20 h-20 object-cover rounded-sm" />
-            <div className="flex-1 min-w-0">
-              <p
-                className="text-xs uppercase tracking-wider mb-1"
-                style={{
-                  color: 'var(--color-accent)',
-                  fontFamily: 'var(--font-body)',
-                  letterSpacing: '0.12em',
-                  fontWeight: 500,
-                }}
-              >
-                {displayCuisine(r.cuisine)}
-              </p>
-              <h3
-                className="text-lg truncate"
-                style={{
-                  color: 'var(--color-text)',
-                  fontFamily: 'var(--font-heading)',
-                  fontWeight: 500,
-                }}
-              >
-                {r.name}
-              </h3>
-              {rating && (
-                <div className="flex items-center gap-1.5 mt-1">
-                  <Star className="h-4 w-4 fill-current" style={{ color: 'var(--color-primary)' }} />
-                  <span
-                    className="text-sm"
-                    style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)', fontWeight: 500 }}
-                  >
-                    {rating}
-                  </span>
-                </div>
-              )}
-            </div>
-          </Link>
-        )
-      })}
-    </div>
-    </>
+    <section>
+      <SectionHeader title="Saved" about="The last six you saved." />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {restaurants.map((r) => (
+          <RestaurantCard key={r.id} restaurant={r} />
+        ))}
+      </div>
+    </section>
   )
 }

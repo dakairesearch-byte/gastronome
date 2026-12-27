@@ -1,9 +1,10 @@
 'use client'
 
+import { listedIn } from '@/lib/metros'
+import { LogoMark } from '@/components/Logo'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import Image from 'next/image'
 import Link from 'next/link'
 import {
   Sparkles,
@@ -183,16 +184,15 @@ export default function OnboardingFlow() {
     ;(async () => {
       // Pull every field SourceRatingsBar / AccoladesBadges / the
       // Gastronome Score reader need, gated to rows with a usable photo
-      // so the preview never renders an empty image frame. Apply the
-      // city filter inline (a `.eq` on '' is a no-op) so we never
-      // reassign the builder — reassignment widens its inferred type and
-      // breaks the row typing.
-      const { data } = await supabase
-        .from('restaurants')
-        .select(
-          'id, name, cuisine, city, neighborhood, photo_url, google_photo_url, photo_urls, google_rating, google_review_count, google_url, yelp_rating, yelp_review_count, yelp_url, infatuation_rating, infatuation_url, beli_score, beli_url, michelin_stars, michelin_designation, michelin_url, james_beard_winner, eater_38, social_score'
-        )
-        .eq('city', targetCity || '')
+      // so the preview never renders an empty image frame.
+      const { data } = await listedIn(
+        supabase
+          .from('restaurants')
+          .select(
+            'id, name, cuisine, city, neighborhood, photo_url, google_photo_url, photo_urls, google_rating, google_review_count, google_url, yelp_rating, yelp_review_count, yelp_url, infatuation_rating, infatuation_url, michelin_stars, michelin_designation, michelin_url, james_beard_winner, eater_38, social_score'
+          ),
+        targetCity || ''
+      )
         .or('photo_url.not.is.null,google_photo_url.not.is.null')
         .not('google_rating', 'is', null)
         .order('google_rating', { ascending: false, nullsFirst: false })
@@ -441,14 +441,7 @@ export default function OnboardingFlow() {
     <div className="w-full max-w-2xl">
       {/* Logo */}
       <div className="flex justify-center mb-6">
-        <Image
-          src="/Logo.jpg"
-          alt="Gastronome"
-          width={64}
-          height={64}
-          priority
-          className="h-16 w-16 object-contain"
-        />
+        <LogoMark size={56} />
       </div>
 
       {/* Progress — given role + label so AT users know what the dots
@@ -480,7 +473,7 @@ export default function OnboardingFlow() {
       </ol>
 
       <div
-        className="rounded-sm shadow-xl overflow-hidden"
+        className="overflow-hidden"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -545,12 +538,11 @@ export default function OnboardingFlow() {
 
         {error && (
           <div
-            className="mx-6 sm:mx-10 mb-4 p-3 rounded-sm border text-sm"
+            className="mx-6 sm:mx-10 mb-4 p-3 border text-sm"
             style={{
               backgroundColor: '#fdf2f2',
               borderColor: '#f5c2c2',
               color: '#9c2a2a',
-              fontFamily: 'var(--font-body)',
             }}
           >
             {error}
@@ -572,11 +564,9 @@ export default function OnboardingFlow() {
                 type="button"
                 onClick={goBack}
                 disabled={stepIndex === 0 || submitting}
-                className="inline-flex items-center gap-1 text-xs uppercase transition-opacity disabled:opacity-0"
+                className="inline-flex items-center gap-1 text-xs transition-opacity disabled:opacity-0"
                 style={{
                   color: 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-body)',
-                  letterSpacing: '0.12em',
                   fontWeight: 500,
                 }}
               >
@@ -587,7 +577,6 @@ export default function OnboardingFlow() {
                 className="text-xs"
                 style={{
                   color: 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-body)',
                 }}
               >
                 Step {stepIndex + 1} of {STEPS.length}
@@ -598,11 +587,9 @@ export default function OnboardingFlow() {
                   type="button"
                   onClick={finishForAuthedUser}
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
                   style={{
-                    backgroundColor: 'var(--color-primary)',
-                    fontFamily: 'var(--font-body)',
-                    letterSpacing: '0.14em',
+                    backgroundColor: 'var(--color-action)',
                     fontWeight: 500,
                   }}
                 >
@@ -621,11 +608,9 @@ export default function OnboardingFlow() {
                   type="button"
                   onClick={goNext}
                   disabled={!canProceed}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="inline-flex items-center gap-1.5 px-5 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
-                    backgroundColor: 'var(--color-primary)',
-                    fontFamily: 'var(--font-body)',
-                    letterSpacing: '0.14em',
+                    backgroundColor: 'var(--color-action)',
                     fontWeight: 500,
                   }}
                 >
@@ -646,7 +631,6 @@ export default function OnboardingFlow() {
           className="text-center text-xs mt-4"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
           }}
         >
           Already have an account?{' '}
@@ -685,11 +669,9 @@ function ProblemStep() {
   return (
     <div className="text-center">
       <p
-        className="text-[10px] uppercase mb-3"
+        className="text-xs mb-3"
         style={{
           color: 'var(--color-accent)',
-          fontFamily: 'var(--font-body)',
-          letterSpacing: '0.16em',
           fontWeight: 600,
         }}
       >
@@ -697,13 +679,6 @@ function ProblemStep() {
       </p>
       <h1
         className="text-2xl sm:text-3xl max-w-xl mx-auto"
-        style={{
-          color: 'var(--color-text)',
-          fontFamily: 'var(--font-heading)',
-          fontWeight: 400,
-          letterSpacing: '-0.01em',
-          lineHeight: 1.25,
-        }}
       >
         Food reviews are scattered across a dozen places.
       </h1>
@@ -711,7 +686,6 @@ function ProblemStep() {
         className="text-sm sm:text-base mt-4 max-w-md mx-auto"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
           fontWeight: 400,
           lineHeight: 1.6,
         }}
@@ -725,11 +699,10 @@ function ProblemStep() {
         {sources.map((s) => (
           <span
             key={s.label}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-sm"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs "
             style={{
               backgroundColor: 'var(--color-background)',
               border: '1px solid var(--color-border)',
-              fontFamily: 'var(--font-body)',
               color: 'var(--color-text-secondary)',
             }}
           >
@@ -778,11 +751,9 @@ function SolutionStep({
     <div>
       <div className="text-center">
         <p
-          className="text-[10px] uppercase mb-3"
+          className="text-xs mb-3"
           style={{
             color: 'var(--color-accent)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.16em',
             fontWeight: 600,
           }}
         >
@@ -790,13 +761,6 @@ function SolutionStep({
         </p>
         <h2
           className="text-2xl sm:text-3xl max-w-xl mx-auto"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-            letterSpacing: '-0.01em',
-            lineHeight: 1.25,
-          }}
         >
           Gastronome — every food rating in one place.
         </h2>
@@ -804,7 +768,6 @@ function SolutionStep({
           className="text-sm sm:text-base mt-4 max-w-md mx-auto"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 400,
             lineHeight: 1.6,
           }}
@@ -818,15 +781,15 @@ function SolutionStep({
         {features.map(({ icon: Icon, title, desc }) => (
           <div
             key={title}
-            className="flex items-start gap-3 p-3.5 rounded-sm"
+            className="flex items-start gap-3 p-3.5 "
             style={{
               backgroundColor: 'var(--color-background)',
               border: '1px solid var(--color-border)',
             }}
           >
             <div
-              className="w-9 h-9 flex-shrink-0 rounded-sm text-white flex items-center justify-center"
-              style={{ backgroundColor: 'var(--color-primary)' }}
+              className="w-9 h-9 flex-shrink-0 text-white flex items-center justify-center"
+              style={{ backgroundColor: 'var(--color-action)' }}
             >
               <Icon size={16} />
             </div>
@@ -835,7 +798,6 @@ function SolutionStep({
                 className="text-sm"
                 style={{
                   color: 'var(--color-text)',
-                  fontFamily: 'var(--font-body)',
                   fontWeight: 500,
                 }}
               >
@@ -845,7 +807,6 @@ function SolutionStep({
                 className="text-xs leading-relaxed mt-0.5"
                 style={{
                   color: 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-body)',
                   fontWeight: 400,
                 }}
               >
@@ -863,11 +824,9 @@ function SolutionStep({
       {previews.length > 0 && (
         <div className="mt-8">
           <p
-            className="text-[10px] uppercase mb-3 text-center"
+            className="text-xs mb-3 text-center"
             style={{
               color: 'var(--color-accent)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.16em',
               fontWeight: 600,
             }}
           >
@@ -897,11 +856,9 @@ function CityStep({
     <div>
       <div className="text-center">
         <p
-          className="text-[10px] uppercase mb-3"
+          className="text-xs mb-3"
           style={{
             color: 'var(--color-accent)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.16em',
             fontWeight: 600,
           }}
         >
@@ -909,11 +866,6 @@ function CityStep({
         </p>
         <h2
           className="text-2xl sm:text-3xl"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-          }}
         >
           Pick your city
         </h2>
@@ -921,7 +873,6 @@ function CityStep({
           className="text-sm mt-2 max-w-md mx-auto"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 400,
           }}
         >
@@ -939,10 +890,8 @@ function CityStep({
               type="button"
               aria-pressed={on}
               onClick={() => onSelect(on ? '' : city.name)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm text-xs uppercase transition-all"
+              className="inline-flex items-center gap-1.5 px-4 min-h-[48px] text-base font-semibold transition-all"
               style={{
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.1em',
                 fontWeight: 500,
                 backgroundColor: on
                   ? 'var(--color-primary)'
@@ -961,7 +910,7 @@ function CityStep({
 
       {selected ? (
         <div
-          className="mt-6 p-4 rounded-sm text-center"
+          className="mt-6 p-4 text-center"
           style={{
             backgroundColor: 'var(--color-background)',
             border: '1px solid var(--color-border)',
@@ -971,7 +920,6 @@ function CityStep({
             className="inline-flex items-center gap-2 text-sm"
             style={{
               color: 'var(--color-text)',
-              fontFamily: 'var(--font-body)',
             }}
           >
             <MapPin size={14} style={{ color: 'var(--color-primary)' }} aria-hidden="true" />
@@ -989,7 +937,6 @@ function CityStep({
           className="mt-6 text-center text-xs"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
           }}
         >
           Not seeing your city? You can continue without picking — we&rsquo;ll
@@ -1042,11 +989,9 @@ function SignUpStep({
     <div>
       <div className="text-center mb-6">
         <p
-          className="text-[10px] uppercase mb-3"
+          className="text-xs mb-3"
           style={{
             color: 'var(--color-accent)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.16em',
             fontWeight: 600,
           }}
         >
@@ -1054,11 +999,6 @@ function SignUpStep({
         </p>
         <h2
           className="text-2xl sm:text-3xl"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-          }}
         >
           Join Gastronome
         </h2>
@@ -1066,7 +1006,6 @@ function SignUpStep({
           className="text-sm mt-2 max-w-md mx-auto"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 400,
           }}
         >
@@ -1080,7 +1019,7 @@ function SignUpStep({
           ask for an email is qualified before the user types it. Keeps
           the gate honest about scope: lists + home city only, no spam. */}
       <div
-        className="mb-5 flex items-start gap-2.5 p-3 rounded-sm"
+        className="mb-5 flex items-start gap-2.5 p-3 "
         style={{
           backgroundColor: 'var(--color-background)',
           border: '1px solid var(--color-border)',
@@ -1096,7 +1035,6 @@ function SignUpStep({
           className="text-xs"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             lineHeight: 1.5,
           }}
         >
@@ -1114,12 +1052,11 @@ function SignUpStep({
         type="button"
         onClick={onGoogle}
         disabled={oauthLoading || submitting}
-        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-sm border transition-colors hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 border transition-colors hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
         style={{
           backgroundColor: 'var(--color-surface)',
           borderColor: 'var(--color-border)',
           color: 'var(--color-text)',
-          fontFamily: 'var(--font-body)',
         }}
       >
         {oauthLoading ? (
@@ -1133,11 +1070,9 @@ function SignUpStep({
       <div className="flex items-center gap-3 my-5">
         <span className="flex-1 h-px" style={{ backgroundColor: 'var(--color-border)' }} />
         <span
-          className="text-[10px] uppercase"
+          className="text-xs"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.2em',
           }}
         >
           or
@@ -1230,11 +1165,9 @@ function SignUpStep({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
-            backgroundColor: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
+            backgroundColor: 'var(--color-action)',
             fontWeight: 500,
           }}
         >
@@ -1255,7 +1188,6 @@ function SignUpStep({
         className="text-center text-xs mt-5"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
           lineHeight: 1.5,
         }}
       >
@@ -1310,18 +1242,13 @@ function AuthedReadyStep({
   return (
     <div className="text-center py-4">
       <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-sm mb-5 shadow-lg"
-        style={{ backgroundColor: 'var(--color-primary)' }}
+        className="inline-flex items-center justify-center w-16 h-16 mb-5 "
+        style={{ backgroundColor: 'var(--color-action)' }}
       >
         <Check className="text-white" size={30} />
       </div>
       <h2
         className="text-2xl sm:text-3xl"
-        style={{
-          color: 'var(--color-text)',
-          fontFamily: 'var(--font-heading)',
-          fontWeight: 400,
-        }}
       >
         {displayName ? `You're all set, ${displayName.split(' ')[0]}` : "You're all set"}
       </h2>
@@ -1329,7 +1256,6 @@ function AuthedReadyStep({
         className="text-sm mt-2 max-w-md mx-auto"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
           fontWeight: 400,
         }}
       >
@@ -1359,18 +1285,13 @@ function ConfirmEmailStep({
   return (
     <div className="text-center py-4">
       <div
-        className="inline-flex items-center justify-center w-16 h-16 rounded-sm mb-5 shadow-lg"
-        style={{ backgroundColor: 'var(--color-primary)' }}
+        className="inline-flex items-center justify-center w-16 h-16 mb-5 "
+        style={{ backgroundColor: 'var(--color-action)' }}
       >
         <Check className="text-white" size={30} />
       </div>
       <h2
         className="text-2xl sm:text-3xl"
-        style={{
-          color: 'var(--color-text)',
-          fontFamily: 'var(--font-heading)',
-          fontWeight: 400,
-        }}
       >
         Check your email
       </h2>
@@ -1378,7 +1299,6 @@ function ConfirmEmailStep({
         className="text-sm mt-2 max-w-md mx-auto"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
           fontWeight: 400,
         }}
       >
@@ -1393,7 +1313,6 @@ function ConfirmEmailStep({
           role="status"
           style={{
             color: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 500,
           }}
         >
@@ -1409,7 +1328,6 @@ function ConfirmEmailStep({
           className="inline-flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
             color: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
             fontWeight: 500,
           }}
         >
@@ -1424,7 +1342,6 @@ function ConfirmEmailStep({
           className="inline-flex items-center gap-1.5 text-xs transition-opacity hover:opacity-80"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
           }}
         >
           <ArrowLeft size={13} />
@@ -1464,7 +1381,6 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--color-border)',
   borderRadius: '2px',
   color: 'var(--color-text)',
-  fontFamily: 'var(--font-body)',
   fontSize: '14px',
 }
 
@@ -1478,11 +1394,9 @@ function Field({
   return (
     <label className="block">
       <span
-        className="block text-xs uppercase mb-1.5"
+        className="block text-xs mb-1.5"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
-          letterSpacing: '0.1em',
           fontWeight: 500,
         }}
       >

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react'
+import { LogoMark } from '@/components/Logo'
 import { createClient } from '@/lib/supabase/client'
 
 /**
@@ -112,67 +113,22 @@ export default function ResetPasswordPage() {
       style={{ backgroundColor: 'var(--color-background)' }}
     >
       <div
-        className="relative w-full max-w-md rounded-sm shadow-2xl overflow-hidden"
+        className="relative w-full max-w-md overflow-hidden"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
-        <div
-          className="relative px-8 pt-12 pb-6 text-center"
-          style={{ borderBottom: '1px solid var(--color-border)' }}
-        >
-          <div
-            aria-hidden
-            className="absolute inset-0 opacity-[0.14] pointer-events-none"
-            style={{
-              backgroundImage:
-                'radial-gradient(circle, var(--color-accent) 1px, transparent 1px)',
-              backgroundSize: '22px 22px',
-            }}
-          />
-          <div className="relative">
-            <div
-              className="w-12 h-12 mx-auto rounded-sm flex items-center justify-center text-white shadow-sm mb-4"
-              style={{
-                backgroundColor: 'var(--color-primary)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 500,
-                fontSize: '20px',
-              }}
-              aria-hidden="true"
-            >
-              G
-            </div>
-            <h1
-              className="text-3xl"
-              style={{
-                color: 'var(--color-text)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 400,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              Set a new password
-            </h1>
-            <p
-              className="mt-2 text-sm"
-              style={{
-                color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
-                fontWeight: 300,
-              }}
-            >
-              Choose a new password for your account
-            </p>
-          </div>
+        <div className="px-6 sm:px-8 pt-8 pb-6" style={{ backgroundColor: 'var(--color-sky)' }}>
+          <LogoMark size={44} />
+          <h1 className="mt-4 text-5xl leading-[0.95]">Set a new password</h1>
         </div>
 
         <div className="px-8 py-7">
           {done ? (
             <div className="text-center">
               <div
-                className="inline-flex items-center justify-center w-12 h-12 rounded-sm mb-4"
+                className="inline-flex items-center justify-center w-12 h-12 mb-4"
                 style={{ backgroundColor: 'var(--color-background)' }}
               >
                 <CheckCircle2 size={22} style={{ color: 'var(--color-primary)' }} />
@@ -181,7 +137,6 @@ export default function ResetPasswordPage() {
                 className="text-sm"
                 style={{
                   color: 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-body)',
                 }}
               >
                 Your password has been updated. Taking you to the app…
@@ -190,7 +145,7 @@ export default function ResetPasswordPage() {
           ) : sessionMissing ? (
             <div className="text-center">
               <div
-                className="inline-flex items-center justify-center w-12 h-12 rounded-sm mb-4"
+                className="inline-flex items-center justify-center w-12 h-12 mb-4"
                 style={{ backgroundColor: '#fdf2f2' }}
               >
                 <AlertCircle size={22} style={{ color: '#9c2a2a' }} />
@@ -199,7 +154,6 @@ export default function ResetPasswordPage() {
                 className="text-sm"
                 style={{
                   color: 'var(--color-text-secondary)',
-                  fontFamily: 'var(--font-body)',
                 }}
               >
                 This reset link is invalid or has expired. Head back to sign in
@@ -208,11 +162,9 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => router.push('/auth/login')}
-                className="mt-6 inline-block px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
+                className="mt-6 inline-block px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90"
                 style={{
-                  backgroundColor: 'var(--color-primary)',
-                  fontFamily: 'var(--font-body)',
-                  letterSpacing: '0.12em',
+                  backgroundColor: 'var(--color-action)',
                   fontWeight: 500,
                 }}
               >
@@ -224,12 +176,11 @@ export default function ResetPasswordPage() {
               {error && (
                 <div
                   role="alert"
-                  className="mb-4 p-3 text-sm rounded-sm border flex items-start gap-2"
+                  className="mb-4 p-3 text-sm border flex items-start gap-2"
                   style={{
                     backgroundColor: '#fdf2f2',
                     borderColor: '#f5c2c2',
                     color: '#9c2a2a',
-                    fontFamily: 'var(--font-body)',
                   }}
                 >
                   <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
@@ -240,11 +191,9 @@ export default function ResetPasswordPage() {
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <label className="block">
                   <span
-                    className="block text-xs uppercase mb-1.5"
+                    className="block text-xs mb-1.5"
                     style={{
                       color: 'var(--color-text-secondary)',
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.1em',
                       fontWeight: 500,
                     }}
                   >
@@ -278,11 +227,9 @@ export default function ResetPasswordPage() {
 
                 <label className="block">
                   <span
-                    className="block text-xs uppercase mb-1.5"
+                    className="block text-xs mb-1.5"
                     style={{
                       color: 'var(--color-text-secondary)',
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.1em',
                       fontWeight: 500,
                     }}
                   >
@@ -305,11 +252,9 @@ export default function ResetPasswordPage() {
                 <button
                   type="submit"
                   disabled={loading || !ready}
-                  className="w-full py-3 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  className="w-full min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   style={{
-                    backgroundColor: 'var(--color-primary)',
-                    fontFamily: 'var(--font-body)',
-                    letterSpacing: '0.16em',
+                    backgroundColor: 'var(--color-action)',
                     fontWeight: 500,
                   }}
                 >
@@ -330,6 +275,5 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--color-border)',
   borderRadius: '2px',
   color: 'var(--color-text)',
-  fontFamily: 'var(--font-body)',
   fontSize: '16px',
 }

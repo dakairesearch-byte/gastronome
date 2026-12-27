@@ -1,13 +1,15 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { buildSlug, checklistMeta, groupChecklists, listTypesOf } from '@/lib/checklists'
 import { metroOf } from '@/lib/metros'
+import PageHeader from '@/components/PageHeader'
+import { getChosenCity } from '@/lib/chosenCity'
 import ChecklistCard from '@/components/checklists/ChecklistCard'
 import type { Metadata } from 'next'
 
 export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'Checklists',
+  title: 'Lists',
   description: 'Track the restaurants on the essential city lists — Eater 38, Michelin stars, and Bib Gourmand — and see how many you\'ve tried.',
 }
 
@@ -41,7 +43,11 @@ export default async function ChecklistsPage() {
       : null,
   ])
 
-  const metros = groupChecklists(restaurants ?? [])
+  // The visitor's own city first, then the biggest.
+  const chosen = await getChosenCity()
+  const metros = groupChecklists(restaurants ?? []).sort(
+    (a, b) => Number(b.metro === chosen) - Number(a.metro === chosen)
+  )
 
   // Tried places per list, keyed by the list's slug.
   const tried = new Map<string, number>()
@@ -55,74 +61,35 @@ export default async function ChecklistsPage() {
   }
 
   return (
-    // div, not <main> — the root layout already wraps every page in
-    // <main id="main-content">; nested main landmarks are invalid HTML.
-    <div
-      className="max-w-3xl mx-auto px-4 sm:px-6 py-8 md:py-12 pb-28 md:pb-12"
-      style={{ minHeight: '60vh' }}
-    >
-      {/* Page header */}
-      <div className="mb-8">
-        <h1
-          className="text-2xl md:text-3xl font-bold leading-tight"
-          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-        >
-          Checklists
-        </h1>
-        <p
-          className="mt-2 text-base"
-          style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text-secondary)' }}
-        >
-          Track the essential city lists — Eater 38, Michelin stars, and Bib Gourmand.
-        </p>
-        {!user && (
-          <p
-            className="mt-2 text-sm"
-            style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text-secondary)' }}
-          >
-            Sign in to track your progress.
-          </p>
-        )}
+    <>
+      <PageHeader
+        title="Lists"
+        intro={
+          user
+            ? 'The award lists of each city. Tick places off as you go.'
+            : 'The award lists of each city. Sign in to tick places off as you go.'
+        }
+      />
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14 grid gap-12">
+        {metros.map(({ metro, lists }) => (
+          <section key={metro}>
+            <h2 className="text-4xl mb-4">{metro}</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {lists.map(({ type, total }) => {
+                const meta = checklistMeta(metro, type)
+                return (
+                  <ChecklistCard
+                    key={meta.slug}
+                    meta={meta}
+                    total={total}
+                    tried={user ? (tried.get(meta.slug) ?? 0) : null}
+                  />
+                )
+              })}
+            </div>
+          </section>
+        ))}
       </div>
-
-      {metros.length === 0 ? (
-        <div
-          className="text-center py-16"
-          style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
-        >
-          No checklists available yet.
-        </div>
-      ) : (
-        <div className="space-y-10">
-          {metros.map(({ metro, lists }) => (
-            <section key={metro}>
-              <h2
-                className="mb-3 text-xs uppercase tracking-widest"
-                style={{
-                  fontFamily: 'var(--font-body)',
-                  letterSpacing: '0.12em',
-                  color: 'var(--color-text-secondary)',
-                }}
-              >
-                {metro}
-              </h2>
-              <div className="space-y-3">
-                {lists.map(({ type, total }) => {
-                  const meta = checklistMeta(metro, type)
-                  return (
-                    <ChecklistCard
-                      key={meta.slug}
-                      meta={meta}
-                      total={total}
-                      tried={user ? (tried.get(meta.slug) ?? 0) : null}
-                    />
-                  )
-                })}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-    </div>
+    </>
   )
 }

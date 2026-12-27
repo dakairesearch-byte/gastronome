@@ -1,3 +1,4 @@
+import PageHeader from '@/components/PageHeader'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -15,15 +16,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section className="mb-10">
       <h2
-        className="mb-4"
-        style={{
-          color: 'var(--color-text)',
-          fontFamily: 'var(--font-heading)',
-          fontWeight: 400,
-          letterSpacing: '-0.01em',
-          fontSize: '1.5rem',
-          lineHeight: 1.2,
-        }}
+        className="mb-4" style={{ fontSize: '1.5rem', }}
       >
         {title}
       </h2>
@@ -31,8 +24,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
         className="space-y-4 text-base leading-relaxed"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
-          fontWeight: 300,
           lineHeight: 1.7,
         }}
       >
@@ -44,54 +35,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export default function PrivacyPage() {
   return (
-    <div style={{ backgroundColor: 'var(--color-background)', minHeight: '100vh' }}>
-      <div className="max-w-3xl mx-auto px-6 lg:px-8 py-20 md:py-28">
-        <div className="mb-3">
-          <span
-            className="text-xs uppercase"
-            style={{
-              color: 'var(--color-accent)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.18em',
-              fontWeight: 500,
-            }}
-          >
-            Legal
-          </span>
-        </div>
-
-        <h1
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.05,
-            fontSize: '2.5rem',
-            marginBottom: '16px',
-          }}
-        >
-          Privacy Policy
-        </h1>
-
-        <p
-          className="text-sm mb-2"
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            fontWeight: 300,
-          }}
-        >
-          Last updated {LAST_UPDATED}
-        </p>
-
+    <>
+      <PageHeader title="Privacy policy" intro={`Last updated ${LAST_UPDATED}`} />
+      <div className="max-w-3xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         <div
-          className="w-12 h-px mb-10"
-          style={{ backgroundColor: 'var(--color-accent)' }}
-        />
-
-        <div
-          className="mb-12 p-5 rounded-sm border"
+          className="mb-12 p-5 border"
           style={{
             backgroundColor: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -101,8 +49,6 @@ export default function PrivacyPage() {
             className="text-base leading-relaxed"
             style={{
               color: 'var(--color-text-secondary)',
-              fontFamily: 'var(--font-body)',
-              fontWeight: 300,
               lineHeight: 1.7,
             }}
           >
@@ -193,7 +139,7 @@ export default function PrivacyPage() {
             us at{' '}
             <a
               href="mailto:privacy@gastronome.app"
-              style={{ color: 'var(--color-accent)' }}
+              style={{ color: 'var(--color-crust)' }}
             >
               privacy@gastronome.app
             </a>
@@ -209,6 +155,6 @@ export default function PrivacyPage() {
           </p>
         </Section>
       </div>
-    </div>
+    </>
   )
 }

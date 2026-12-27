@@ -2,16 +2,16 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Gastronome — Every Restaurant Rating in One Place',
+    name: 'Gastronome: what every restaurant is known for',
     short_name: 'Gastronome',
     description:
-      'Compare Google, Yelp, The Infatuation, and Michelin ratings side by side. Like Rotten Tomatoes, but for food.',
+      'See what people actually order at a restaurant, what Google and Yelp think of it on one scale, and which awards it holds.',
     start_url: '/',
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#FFFEFB',
-    theme_color: '#D4A574',
+    background_color: '#FFBF3F',
+    theme_color: '#FFBF3F',
     categories: ['food', 'lifestyle'],
     icons: [
       {

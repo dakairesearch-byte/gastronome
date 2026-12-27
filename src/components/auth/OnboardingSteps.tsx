@@ -1,5 +1,6 @@
 'use client'
 
+import { listedIn } from '@/lib/metros'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -80,10 +81,12 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
     // populated by enrichPlacesAndPhotos.ts) as a fallback source.
     Promise.all(
       missing.map((name) =>
-        supabase
-          .from('restaurants')
-          .select('id, name, cuisine, city, neighborhood, photo_url, google_photo_url, photo_urls')
-          .eq('city', name)
+        listedIn(
+          supabase
+            .from('restaurants')
+            .select('id, name, cuisine, city, neighborhood, photo_url, google_photo_url, photo_urls'),
+          name
+        )
           .or('photo_url.not.is.null,google_photo_url.not.is.null')
           .order('google_rating', { ascending: false, nullsFirst: false })
           .limit(2)
@@ -198,7 +201,7 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
       {error && (
         <p
           className="mt-3 text-xs text-center"
-          style={{ color: '#9c2a2a', fontFamily: 'var(--font-body)' }}
+          style={{ color: '#9c2a2a' }}
         >
           {error}
         </p>
@@ -213,11 +216,9 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
           type="button"
           onClick={() => setIdx((i) => Math.max(0, i - 1))}
           disabled={idx === 0 || submitting}
-          className="inline-flex items-center gap-1 text-xs uppercase transition-opacity disabled:opacity-0"
+          className="inline-flex items-center gap-1 text-xs transition-opacity disabled:opacity-0"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.12em',
             fontWeight: 500,
           }}
         >
@@ -226,7 +227,7 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
 
         <span
           className="text-xs"
-          style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+          style={{ color: 'var(--color-text-secondary)' }}
         >
           {idx + 1} / {STEPS.length}
         </span>
@@ -236,11 +237,9 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
             type="button"
             onClick={finish}
             disabled={submitting}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-5 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             style={{
-              backgroundColor: 'var(--color-primary)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.14em',
+              backgroundColor: 'var(--color-action)',
               fontWeight: 500,
             }}
           >
@@ -255,11 +254,9 @@ export default function OnboardingSteps({ onComplete }: OnboardingStepsProps) {
             type="button"
             onClick={() => setIdx((i) => Math.min(STEPS.length - 1, i + 1))}
             disabled={!canNext}
-            className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 px-5 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{
-              backgroundColor: 'var(--color-primary)',
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.14em',
+              backgroundColor: 'var(--color-action)',
               fontWeight: 500,
             }}
           >
@@ -282,20 +279,19 @@ function WelcomeStep() {
   return (
     <div className="text-center">
       <div
-        className="inline-flex items-center justify-center w-14 h-14 rounded-sm mb-4"
-        style={{ backgroundColor: 'var(--color-primary)' }}
+        className="inline-flex items-center justify-center w-14 h-14 mb-4"
+        style={{ backgroundColor: 'var(--color-action)' }}
       >
         <UtensilsCrossed className="text-white" size={26} />
       </div>
       <h2
         className="text-2xl mb-1"
-        style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)', fontWeight: 400 }}
       >
         Welcome to Gastronome
       </h2>
       <p
         className="text-sm mb-6"
-        style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)', fontWeight: 300 }}
+        style={{ color: 'var(--color-text-secondary)', fontWeight: 300 }}
       >
         Every restaurant score, one search.
       </p>
@@ -303,18 +299,18 @@ function WelcomeStep() {
         {items.map(({ icon: Icon, title, desc }) => (
           <div
             key={title}
-            className="flex items-start gap-3 p-3 rounded-sm"
+            className="flex items-start gap-3 p-3 "
             style={{ backgroundColor: 'var(--color-background)', border: '1px solid var(--color-border)' }}
           >
             <div
-              className="w-8 h-8 flex-shrink-0 rounded-sm flex items-center justify-center text-white"
-              style={{ backgroundColor: 'var(--color-primary)' }}
+              className="w-8 h-8 flex-shrink-0 flex items-center justify-center text-white"
+              style={{ backgroundColor: 'var(--color-action)' }}
             >
               <Icon size={14} />
             </div>
             <div>
-              <p className="text-sm" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)', fontWeight: 500 }}>{title}</p>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)', fontWeight: 300 }}>{desc}</p>
+              <p className="text-sm" style={{ color: 'var(--color-text)', fontWeight: 500 }}>{title}</p>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-secondary)', fontWeight: 300 }}>{desc}</p>
             </div>
           </div>
         ))}
@@ -338,10 +334,10 @@ function CitiesStep({
   return (
     <div>
       <div className="text-center mb-5">
-        <h2 className="text-xl" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)', fontWeight: 400 }}>
+        <h2 className="text-xl">
           Pick your cities
         </h2>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}>
+        <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
           Choose up to {MAX_CITIES}. <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>{sel.length}/{MAX_CITIES}</span>
         </p>
       </div>
@@ -355,10 +351,8 @@ function CitiesStep({
               type="button"
               onClick={() => onToggle(c.name)}
               disabled={off}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-xs uppercase transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs transition-all"
               style={{
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.1em',
                 fontWeight: 500,
                 backgroundColor: on ? 'var(--color-primary)' : off ? 'var(--color-background)' : 'var(--color-surface)',
                 color: on ? '#fff' : off ? 'var(--color-border)' : 'var(--color-text)',
@@ -379,7 +373,7 @@ function CitiesStep({
             if (rows.length === 0) return null
             return (
               <div key={name}>
-                <p className="text-[10px] uppercase mb-1.5" style={{ color: 'var(--color-accent)', fontFamily: 'var(--font-body)', letterSpacing: '0.14em', fontWeight: 500 }}>
+                <p className="text-xs mb-1.5" style={{ color: 'var(--color-accent)', fontWeight: 500 }}>
                   A taste of {name}
                 </p>
                 <div className="flex gap-2">
@@ -394,13 +388,13 @@ function CitiesStep({
                       (r.photo_urls && r.photo_urls[0]) ||
                       r.google_photo_url
                     return (
-                      <div key={r.id} className="flex items-center gap-2 flex-1 min-w-0 p-2 rounded-sm" style={{ backgroundColor: 'var(--color-background)', border: '1px solid var(--color-border)' }}>
+                      <div key={r.id} className="flex items-center gap-2 flex-1 min-w-0 p-2 " style={{ backgroundColor: 'var(--color-background)', border: '1px solid var(--color-border)' }}>
                         {photo ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={photo}
                             alt=""
-                            className="w-9 h-9 rounded-sm object-cover flex-shrink-0 bg-gray-100"
+                            className="w-9 h-9 object-cover flex-shrink-0 bg-gray-100"
                             loading="lazy"
                             onError={(e) => {
                               // If the URL 403s/404s, hide the broken-image
@@ -412,13 +406,13 @@ function CitiesStep({
                         ) : (
                           <div
                             aria-hidden
-                            className="w-9 h-9 rounded-sm flex-shrink-0"
+                            className="w-9 h-9 flex-shrink-0"
                             style={{ backgroundColor: 'var(--color-background)', border: '1px solid var(--color-border)' }}
                           />
                         )}
                         <div className="min-w-0">
-                          <p className="text-xs truncate" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)', fontWeight: 500 }}>{r.name}</p>
-                          <p className="text-[10px] truncate" style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}>{r.cuisine}</p>
+                          <p className="text-xs truncate" style={{ color: 'var(--color-text)', fontWeight: 500 }}>{r.name}</p>
+                          <p className="text-xs truncate" style={{ color: 'var(--color-text-secondary)' }}>{r.cuisine}</p>
                         </div>
                       </div>
                     )
@@ -444,10 +438,10 @@ function CuisinesStep({
   return (
     <div>
       <div className="text-center mb-5">
-        <h2 className="text-xl" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)', fontWeight: 400 }}>
+        <h2 className="text-xl">
           What cuisines do you love?
         </h2>
-        <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}>
+        <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
           Pick up to {MAX_CUISINES}. <span style={{ color: 'var(--color-primary)', fontWeight: 500 }}>{sel.length}/{MAX_CUISINES}</span>
         </p>
       </div>
@@ -461,10 +455,8 @@ function CuisinesStep({
               type="button"
               onClick={() => onToggle(c)}
               disabled={off}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-sm text-xs uppercase transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs transition-all"
               style={{
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.1em',
                 fontWeight: 500,
                 backgroundColor: on ? 'var(--color-primary)' : off ? 'var(--color-background)' : 'var(--color-surface)',
                 color: on ? '#fff' : off ? 'var(--color-border)' : 'var(--color-text)',
@@ -486,15 +478,15 @@ function DoneStep({ cityCount, cuisineCount }: { cityCount: number; cuisineCount
   return (
     <div className="text-center py-4">
       <div
-        className="inline-flex items-center justify-center w-14 h-14 rounded-sm mb-4"
-        style={{ backgroundColor: 'var(--color-primary)' }}
+        className="inline-flex items-center justify-center w-14 h-14 mb-4"
+        style={{ backgroundColor: 'var(--color-action)' }}
       >
         <Check className="text-white" size={26} />
       </div>
-      <h2 className="text-2xl mb-2" style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)', fontWeight: 400 }}>
+      <h2 className="text-2xl mb-2">
         You&rsquo;re all set
       </h2>
-      <p className="text-sm" style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)', fontWeight: 300 }}>
+      <p className="text-sm" style={{ color: 'var(--color-text-secondary)', fontWeight: 300 }}>
         {cityCount} {cityCount === 1 ? 'city' : 'cities'} and {cuisineCount} cuisine{' '}
         {cuisineCount === 1 ? 'preference' : 'preferences'} saved. Your feed will feel like it was made for you.
       </p>

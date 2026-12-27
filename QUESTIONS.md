@@ -279,7 +279,7 @@ Entry format:
 
 **Blocking:** Nothing.
 
-**Status:** open
+**Status:** answered: Option A approved by owner 2026-12-27. Done in code: `listedIn()` in `src/lib/metros.ts` is the one filter for both, used by every city query. No data was changed.
 
 ---
 
@@ -297,7 +297,7 @@ Entry format:
 
 **Blocking:** Nothing.
 
-**Status:** open
+**Status:** answered: Option A approved by owner 2026-12-27 and run the same day. The 47 scores are cleared and Beli is out of the score code. Backup with the owner.
 
 ---
 
@@ -316,3 +316,22 @@ Entry format:
 **Blocking:** Checklists being useful.
 
 **Status:** open
+
+---
+
+## 2026-12-27 — design — Q-017
+
+**Context:** Two reviews found the site looked generic, and that the score was hard to read. Two directions were mocked up.
+
+**Question:** Restyle the site?
+
+**Options:**
+  A) Edible skyline: each restaurant drawn as a skyline of its dishes, grown from the logo.
+  B) Order ticket: each restaurant as a kitchen ticket.
+  C) Keep the current look.
+
+**Agent recommendation:** A.
+
+**Blocking:** Nothing.
+
+**Status:** answered: Option A approved by owner 2026-12-27, with the six review fixes. Rules in `design/README.md`.

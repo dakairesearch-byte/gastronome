@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useFavorites, useCollections } from '@/lib/collections'
 import { useAuthUser } from '@/lib/hooks/useAuthUser'
 import RestaurantCard from '@/components/RestaurantCard'
+import PageHeader from '@/components/PageHeader'
 import EmptyState from '@/components/EmptyState'
 import ListHeading from '@/components/lists/ListHeading'
 import NewListForm from '@/components/lists/NewListForm'
@@ -99,36 +100,12 @@ export default function SavedPage() {
   const favoriteRestaurants = resolve(favorites)
   const hasAnything = favoriteRestaurants.length > 0 || collections.length > 0
 
-  // div, not <main> — the root layout already wraps every page in
-  // <main id="main-content">, and nested <main> landmarks are invalid
-  // HTML / confuse screen-reader landmark navigation.
   return (
-    <div
-      className="min-h-screen"
-      style={{ backgroundColor: 'var(--color-background)' }}
-    >
-      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-          <h1
-            className="text-3xl font-bold"
-            style={{
-              color: 'var(--color-text)',
-              fontFamily: 'var(--font-heading)',
-            }}
-          >
-            Saved
-          </h1>
-          <p
-            className="mt-2 text-sm max-w-xl"
-            style={{ color: 'var(--color-text-secondary)' }}
-          >
-            Your saved restaurants and lists, on every device you sign in to.
-          </p>
-          </div>
-          {user && <NewListForm />}
-        </header>
-
+    <>
+      <PageHeader title="Saved" intro="Your saved restaurants and lists, on every device you sign in to.">
+        {user && <NewListForm />}
+      </PageHeader>
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         {loading ? (
           <div className={GRID} aria-hidden="true">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -158,13 +135,13 @@ export default function SavedPage() {
                 <ListHeading list={list} />
                 {list.restaurantIds.length === 0 ? (
                   <p
-                    className="p-4 text-sm rounded-md"
+                    className="p-4 text-sm "
                     style={{
                       color: 'var(--color-text-secondary)',
                       border: '1px dashed var(--color-border)',
                     }}
                   >
-                    Nothing here yet. Use the arrow next to any bookmark to add a restaurant.
+                    Nothing here yet. Use the list button on any restaurant to add it.
                   </p>
                 ) : (
                   <div className={GRID}>
@@ -178,6 +155,6 @@ export default function SavedPage() {
           </div>
         )}
       </div>
-    </div>
+    </>
   )
 }

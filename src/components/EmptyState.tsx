@@ -22,12 +22,6 @@ interface EmptyStateProps {
   secondaryCtaText?: string
   secondaryCtaHref?: string
   onSecondaryCtaClick?: () => void
-  /**
-   * Visual tone for the icon "halo". Defaults to `neutral` (brand
-   * accent); pass `attention` for failure / not-found states where the
-   * accent would read as success-coded. Sweep v2 empty-states QW.
-   */
-  tone?: 'neutral' | 'attention'
 }
 
 export default function EmptyState({
@@ -40,37 +34,15 @@ export default function EmptyState({
   secondaryCtaText,
   secondaryCtaHref,
   onSecondaryCtaClick,
-  tone = 'neutral',
 }: EmptyStateProps) {
-  // Primary CTA uses THE single action color (garnet) via the shared
-  // `action-cta` helper (bg + on-action text + hover live in globals.css,
-  // since Tailwind v4 can't hover-swap a CSS-var background cleanly).
-  const ctaClass =
-    'px-5 py-2 rounded-lg transition-colors text-sm font-medium action-cta'
-  const secondaryClass =
-    'px-5 py-2 text-sm font-medium underline-offset-4 hover:underline transition-colors'
-  // `attention` halo keeps amber (failure semantics, not an accent); the
-  // neutral halo now derives from the action token.
-  const haloStyle =
-    tone === 'attention'
-      ? { backgroundColor: 'color-mix(in srgb, var(--color-accolade-jbf) 18%, transparent)', color: 'var(--color-accolade-jbf)' }
-      : { backgroundColor: 'color-mix(in srgb, var(--color-action) 16%, transparent)', color: 'var(--color-action)' }
-
+  const ctaClass = 'inline-flex items-center px-6 min-h-[48px] font-bold action-cta'
+  const secondaryClass = 'inline-flex items-center min-h-[48px] font-bold underline underline-offset-4'
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4">
-      <div
-        className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-        style={haloStyle}
-      >
-        <Icon size={28} aria-hidden="true" />
-      </div>
-      <h3 className="text-base font-semibold mb-1 text-center" style={{ color: 'var(--color-text)' }}>
-        {title}
-      </h3>
-      <p className="text-sm text-center mb-5 max-w-sm" style={{ color: 'var(--color-text-secondary)' }}>
-        {description}
-      </p>
-      <div className="flex flex-col sm:flex-row items-center gap-2">
+    <div className="px-6 py-12 sm:px-10" style={{ backgroundColor: 'var(--color-sky-soft)' }}>
+      <Icon size={32} aria-hidden="true" style={{ color: 'var(--color-crumb)' }} />
+      <h2 className="mt-3 text-4xl">{title}</h2>
+      <p className="mt-2 mb-6 max-w-lg text-lg">{description}</p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         {ctaText && ctaHref && (
           <Link href={ctaHref} className={ctaClass}>
             {ctaText}
@@ -82,12 +54,12 @@ export default function EmptyState({
           </button>
         )}
         {secondaryCtaText && secondaryCtaHref && (
-          <Link href={secondaryCtaHref} className={secondaryClass} style={{ color: 'var(--color-text-secondary)' }}>
+          <Link href={secondaryCtaHref} className={secondaryClass}>
             {secondaryCtaText}
           </Link>
         )}
         {secondaryCtaText && !secondaryCtaHref && onSecondaryCtaClick && (
-          <button type="button" onClick={onSecondaryCtaClick} className={secondaryClass} style={{ color: 'var(--color-text-secondary)' }}>
+          <button type="button" onClick={onSecondaryCtaClick} className={secondaryClass}>
             {secondaryCtaText}
           </button>
         )}

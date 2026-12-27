@@ -11,7 +11,7 @@ import { RestaurantCardHeroSkeleton } from '@/components/LoadingSkeleton'
 export default function ExploreLoading() {
   return (
     <div className="max-w-7xl mx-auto px-6 lg:px-8 py-12">
-      <div className="animate-shimmer h-12 rounded-xl max-w-2xl mb-6" />
+      <div className="animate-shimmer h-12 max-w-2xl mb-6" />
       <div className="flex flex-wrap gap-2 mb-8">
         {Array.from({ length: 6 }).map((_, i) => (
           <div key={i} className="animate-shimmer h-8 rounded-full w-20" />

@@ -54,7 +54,7 @@ export default function FirstFork({
   return (
     <>
       <div
-        className={`px-5 py-5 rounded-xl ${className}`}
+        className={`px-5 py-5 ${className}`}
         style={{
           border: '1px dashed var(--color-border)',
           backgroundColor: 'var(--color-surface-muted)',
@@ -67,7 +67,7 @@ export default function FirstFork({
               width: 40,
               height: 40,
               borderRadius: '999px',
-              backgroundColor: 'rgba(142,59,70,0.08)',
+              backgroundColor: 'var(--color-sky-soft)',
             }}
             aria-hidden="true"
           >
@@ -77,26 +77,24 @@ export default function FirstFork({
           <div className="flex-1 min-w-0">
             <p
               className="text-sm font-semibold mb-0.5"
-              style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
+              style={{ color: 'var(--color-text)' }}
             >
               Not yet rated by diners
             </p>
             <p
               className="text-xs mb-3"
-              style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+              style={{ color: 'var(--color-text-secondary)' }}
             >
               {sourcesLabel} &middot; your verdict shapes the community score
             </p>
             <button
               type="button"
               onClick={() => setSheetOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold transition-colors"
               style={{
                 backgroundColor: 'var(--color-action)',
                 color: 'var(--color-on-action)',
                 borderRadius: 'var(--r-input)',
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.08em',
                 minHeight: 44,
               }}
             >

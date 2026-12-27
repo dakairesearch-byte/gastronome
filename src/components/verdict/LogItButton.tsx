@@ -65,10 +65,10 @@ export default function LogItButton({
         onClick={handleClick}
         aria-label={user ? `Log your verdict for ${restaurantName}` : 'Sign in to log a verdict'}
         title={user ? 'Log your verdict' : 'Sign in to log a verdict'}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs font-medium text-gray-200 border border-white/10 transition-colors"
+        className="inline-flex items-center gap-2 px-5 min-h-[48px] font-bold border-2 border-[var(--color-ink)] hover:bg-white/40"
       >
-        <UtensilsCrossed size={14} aria-hidden="true" />
-        Log it
+        <UtensilsCrossed size={20} aria-hidden="true" />
+        I ate here
       </button>
 
       <VerdictSheet

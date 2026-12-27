@@ -7,7 +7,7 @@ export type FeedFilter = 'all' | 'restaurants' | 'videos' | 'reviews' | 'photos'
 
 const CHIPS: { key: FeedFilter; label: string }[] = [
   { key: 'all', label: 'All' },
-  { key: 'restaurants', label: 'Restaurants Added' },
+  { key: 'restaurants', label: 'Restaurants' },
   { key: 'videos', label: 'Videos' },
   { key: 'reviews', label: 'Reviews' },
   { key: 'photos', label: 'Photos' },
@@ -18,7 +18,7 @@ interface FeedFilterChipsProps {
 }
 
 /**
- * Sticky filter chips at the top of /recent. Controls which event kinds
+ * Filter chips at the top of /recent. Controls which event kinds
  * are shown. URL-driven via `?filter=...` so links are shareable.
  */
 export default function FeedFilterChips({ active }: FeedFilterChipsProps) {
@@ -46,10 +46,9 @@ export default function FeedFilterChips({ active }: FeedFilterChipsProps) {
           key={key}
           type="button"
           onClick={() => onClick(key)}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors focus-visible:ring-2 focus-visible:ring-[var(--color-action)] outline-none ${
-            active === key
-              ? 'bg-[var(--color-action)] text-[var(--color-on-action)] border-[var(--color-action)]'
-              : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+          aria-pressed={active === key}
+          className={`px-4 min-h-[44px] font-semibold whitespace-nowrap border-2 border-[var(--color-ink)] ${
+            active === key ? 'bg-[var(--color-ink)] text-white' : ''
           }`}
         >
           {label}

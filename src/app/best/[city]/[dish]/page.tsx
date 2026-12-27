@@ -1,13 +1,12 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
 import { getDishPageData, getActiveCities, getCityTopDishes } from '@/lib/dishPages'
-import { ScorePill } from '@/components/GastronomeScoreBadge'
+import MentionBar from '@/components/MentionBar'
+import PageHeader from '@/components/PageHeader'
+import RestaurantRow from '@/components/RestaurantRow'
 import BookmarkButton from '@/components/BookmarkButton'
 import AccoladesBadges from '@/components/AccoladesBadges'
-import { isStockFallbackPhoto } from '@/lib/restaurant'
-import type { Restaurant } from '@/types/database'
+import { describeRestaurant } from '@/lib/restaurant'
 
 export const revalidate = 3600
 
@@ -70,14 +69,6 @@ export async function generateMetadata({
 }
 
 /* ------------------------------------------------------------------ */
-/*  Slim dish restaurant card (server-rendered, no client state)        */
-/* ------------------------------------------------------------------ */
-
-function getPhoto(r: Pick<Restaurant, 'photo_url' | 'photo_urls' | 'google_photo_url'>): string | null {
-  return r.photo_url || (r.photo_urls?.[0] ?? null) || r.google_photo_url || null
-}
-
-/* ------------------------------------------------------------------ */
 /*  Page                                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -93,205 +84,43 @@ export default async function DishPage({
 
   const { dishDisplayName, city, restaurants } = data
 
+  const mostMentions = Math.max(...restaurants.map((r) => r.dish.total_mentions), 1)
+
   return (
-    <main
-      className="min-h-screen"
-      style={{ background: 'var(--color-background)' }}
-    >
-      {/* ── Breadcrumb ── */}
-      <div
-        className="border-b"
-        style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-      >
-        <div className="max-w-3xl mx-auto px-4 py-3">
-          <nav
-            className="flex items-center gap-1 text-sm"
-            style={{ color: 'var(--color-text-secondary)' }}
-            aria-label="Breadcrumb"
-          >
-            <Link
-              href="/"
-              className="hover:underline"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              Gastronome
-            </Link>
-            <ChevronRight size={14} aria-hidden="true" />
-            <Link
-              href={`/best/${city.slug}`}
-              className="hover:underline"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              Best in {city.name}
-            </Link>
-            <ChevronRight size={14} aria-hidden="true" />
-            <span
-              className="font-medium"
-              style={{ color: 'var(--color-text)' }}
-              aria-current="page"
-            >
-              {dishDisplayName}
-            </span>
-          </nav>
-        </div>
-      </div>
-
-      {/* ── Hero header ── */}
-      <div className="max-w-3xl mx-auto px-4 pt-8 pb-6">
-        <h1
-          className="text-3xl sm:text-4xl font-bold mb-2"
-          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-        >
-          Best {dishDisplayName} in {city.name}
-        </h1>
-        <p
-          className="text-base"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          {restaurants.length} restaurants ranked by Gastronome Score — combining Google, Yelp, and social sources.
-        </p>
-      </div>
-
-      {/* ── Ranked list ── */}
-      <div className="max-w-3xl mx-auto px-4 pb-16">
-        <ol className="space-y-4" aria-label={`Ranked list of best ${dishDisplayName} in ${city.name}`}>
-          {restaurants.map((entry, index) => {
-            const { restaurant, gastronomeScore: score, evidenceLine } = entry
-            const photo = getPhoto(restaurant)
-            const photoIsStock = isStockFallbackPhoto(photo)
-            const hasAccolades =
-              (restaurant.michelin_stars && restaurant.michelin_stars > 0) ||
-              restaurant.james_beard_winner ||
-              restaurant.eater_38
-
-            return (
-              <li key={restaurant.id}>
-                <div
-                  className="relative shadow-sm hover:shadow-lg transition-shadow duration-200 border overflow-hidden bg-white group"
-                  style={{
-                    borderColor: 'var(--color-border)',
-                    borderRadius: 'var(--r-card)',
-                  }}
-                >
-                  {/* Stretched overlay link */}
-                  <Link
-                    href={`/restaurants/${restaurant.id}`}
-                    className="absolute inset-0 z-0"
-                    aria-label={restaurant.name}
-                  />
-
-                  <div className="relative z-[1] flex gap-3 p-3 sm:p-4 pointer-events-none">
-                    {/* Rank badge + thumbnail */}
-                    <div className="flex flex-col items-center gap-2 shrink-0">
-                      <span
-                        className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
-                        style={{
-                          background: index === 0
-                            ? 'var(--color-primary)'
-                            : 'var(--color-surface-alt)',
-                          color: index === 0
-                            ? '#fff'
-                            : 'var(--color-text-secondary)',
-                        }}
-                        aria-label={`Ranked #${index + 1}`}
-                      >
-                        {index + 1}
-                      </span>
-
-                      <div
-                        className="relative w-16 h-16 rounded-xl overflow-hidden bg-gray-100 shrink-0"
-                        aria-hidden="true"
-                      >
-                        {photo && !photoIsStock ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={photo}
-                            alt=""
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <div
-                            className="w-full h-full flex items-center justify-center"
-                            style={{
-                              background:
-                                'linear-gradient(135deg, var(--color-skeleton-base) 0%, var(--color-skeleton-highlight) 100%)',
-                            }}
-                          >
-                            <span
-                              className="text-xl font-light"
-                              style={{ color: 'var(--color-text-secondary)' }}
-                              aria-hidden="true"
-                            >
-                              {restaurant.name.charAt(0).toUpperCase()}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0 space-y-1.5">
-                      <div className="flex items-start gap-2 flex-wrap pr-8">
-                        <h2
-                          className="font-bold text-gray-900 text-base leading-snug transition-colors group-hover:text-[var(--color-action)] line-clamp-1 min-w-0"
-                          style={{ fontFamily: 'var(--font-heading)' }}
-                          title={restaurant.name}
-                        >
-                          {restaurant.name}
-                        </h2>
-                        {score !== null && (
-                          <ScorePill score={score} size="sm" />
-                        )}
-                      </div>
-
-                      {/* Location */}
-                      <p
-                        className="text-xs"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        {[restaurant.neighborhood, restaurant.city]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-
-                      {/* Evidence line — the per-restaurant source spread */}
-                      <p
-                        className="text-xs italic"
-                        style={{ color: 'var(--color-text-secondary)' }}
-                      >
-                        {evidenceLine}
-                      </p>
-
-                      {/* Accolades */}
-                      {hasAccolades && (
-                        <div className="pointer-events-auto w-fit pt-0.5">
-                          <AccoladesBadges restaurant={restaurant} maxBadges={3} linked />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Save button */}
-                  <div className="absolute top-2 right-2 z-[2] pointer-events-auto">
-                    <BookmarkButton restaurantId={restaurant.id} variant="card" />
-                  </div>
+    <>
+      <PageHeader
+        title={`Best ${dishDisplayName} in ${city.name}`}
+        intro={`${restaurants.length} places known for it, highest Gastronome Score first.`}
+        crumbs={[{ label: `Best dishes in ${city.name}`, href: `/best/${city.slug}` }]}
+      />
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
+        <ol className="max-w-3xl">
+          {restaurants.map(({ restaurant, dish, gastronomeScore }, i) => (
+            <li key={restaurant.id}>
+              <RestaurantRow
+                restaurantId={restaurant.id}
+                headingLevel="h2"
+                title={restaurant.name}
+                rank={i + 1}
+                score={gastronomeScore}
+                action={<BookmarkButton restaurantId={restaurant.id} variant="card" />}
+              >
+                <p style={{ color: 'var(--color-text-secondary)' }}>
+                  {describeRestaurant(restaurant)}
+                </p>
+                <MentionBar mentions={dish.total_mentions} most={mostMentions} />
+                <div className="mt-2">
+                  <AccoladesBadges restaurant={restaurant} />
                 </div>
-              </li>
-            )
-          })}
+              </RestaurantRow>
+            </li>
+          ))}
         </ol>
-
-        {/* ── Footer note ── */}
-        <p
-          className="mt-8 text-xs text-center"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          Rankings are updated hourly based on Gastronome Score — a weighted
-          combination of Google, Yelp, and social signals. Accolades (Michelin,
-          James Beard, Eater 38) are shown separately and do not affect the score.
+        <p className="mt-8 max-w-prose text-sm" style={{ color: 'var(--color-text-secondary)' }}>
+          The score rates the whole restaurant. The bar shows how often people mention its{' '}
+          {dishDisplayName.toLowerCase()}. Awards never change the score.
         </p>
       </div>
-    </main>
+    </>
   )
 }

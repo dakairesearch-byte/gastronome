@@ -158,7 +158,7 @@ export default function DuelPrompt({
       >
         <p
           className="text-center text-sm"
-          style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+          style={{ color: 'var(--color-text-secondary)' }}
         >
           Ranking saved.
         </p>
@@ -172,10 +172,9 @@ export default function DuelPrompt({
       style={{ borderTop: '1px solid var(--color-border)' }}
     >
       <p
-        className="text-xs uppercase mb-3 text-center tracking-widest"
+        className="text-xs mb-3 text-center"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
           fontWeight: 500,
         }}
       >
@@ -189,7 +188,7 @@ export default function DuelPrompt({
           onClick={() => !submitting && handleChoice(restaurantId, challenger.id)}
           disabled={submitting}
           aria-label={`${restaurantName} was better`}
-          className="flex-1 flex flex-col items-center gap-2 p-3 rounded-lg transition-all hover:shadow-md active:scale-95 disabled:opacity-50"
+          className="flex-1 flex flex-col items-center gap-2 p-3 transition-all hover:active:scale-95 disabled:opacity-50"
           style={{
             border: '1.5px solid var(--color-border)',
             backgroundColor: 'var(--color-surface)',
@@ -197,14 +196,14 @@ export default function DuelPrompt({
           }}
         >
           <div
-            className="w-full rounded-md overflow-hidden"
+            className="w-full overflow-hidden"
             style={{ aspectRatio: '4/3', backgroundColor: 'var(--color-border)' }}
           >
             <RestaurantThumb name={restaurantName} photoUrl={null} />
           </div>
           <p
             className="text-xs font-semibold text-center leading-tight line-clamp-2"
-            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
+            style={{ color: 'var(--color-text)' }}
           >
             {restaurantName}
           </p>
@@ -216,7 +215,7 @@ export default function DuelPrompt({
           onClick={() => !submitting && handleChoice(challenger.id, restaurantId)}
           disabled={submitting}
           aria-label={`${challenger.name} was better`}
-          className="flex-1 flex flex-col items-center gap-2 p-3 rounded-lg transition-all hover:shadow-md active:scale-95 disabled:opacity-50"
+          className="flex-1 flex flex-col items-center gap-2 p-3 transition-all hover:active:scale-95 disabled:opacity-50"
           style={{
             border: '1.5px solid var(--color-border)',
             backgroundColor: 'var(--color-surface)',
@@ -224,7 +223,7 @@ export default function DuelPrompt({
           }}
         >
           <div
-            className="w-full rounded-md overflow-hidden"
+            className="w-full overflow-hidden"
             style={{ aspectRatio: '4/3', backgroundColor: 'var(--color-border)' }}
           >
             <RestaurantThumb
@@ -234,7 +233,7 @@ export default function DuelPrompt({
           </div>
           <p
             className="text-xs font-semibold text-center leading-tight line-clamp-2"
-            style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
+            style={{ color: 'var(--color-text)' }}
           >
             {challenger.name}
           </p>
@@ -247,7 +246,7 @@ export default function DuelPrompt({
         onClick={onDismiss}
         disabled={submitting}
         className="mt-3 w-full text-sm py-2 transition-colors"
-        style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+        style={{ color: 'var(--color-text-secondary)' }}
       >
         Maybe later
       </button>
@@ -276,11 +275,11 @@ function RestaurantThumb({
   return (
     <div
       className="w-full h-full flex items-center justify-center"
-      style={{ backgroundColor: 'rgba(142,59,70,0.08)' }}
+      style={{ backgroundColor: 'var(--color-sky-soft)' }}
     >
       <span
-        className="text-2xl font-semibold"
-        style={{ color: 'var(--color-action)', fontFamily: 'var(--font-heading)' }}
+        className="display text-2xl"
+        style={{ color: 'var(--color-action)', }}
         aria-hidden="true"
       >
         {name.charAt(0).toUpperCase()}

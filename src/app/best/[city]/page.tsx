@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ChevronRight, UtensilsCrossed } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
 import { getCityTopDishes, getActiveCities } from '@/lib/dishPages'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -94,116 +94,33 @@ export default async function CityBestPage({
 
   if (dishes.length === 0) notFound()
 
+  const { name } = cityData
   return (
-    <main
-      className="min-h-screen"
-      style={{ background: 'var(--color-background)' }}
-    >
-      {/* ── Breadcrumb ── */}
-      <div
-        className="border-b"
-        style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface)' }}
-      >
-        <div className="max-w-3xl mx-auto px-4 py-3">
-          <nav
-            className="flex items-center gap-1 text-sm"
-            style={{ color: 'var(--color-text-secondary)' }}
-            aria-label="Breadcrumb"
-          >
-            <Link
-              href="/"
-              className="hover:underline"
-              style={{ color: 'var(--color-text-secondary)' }}
-            >
-              Gastronome
-            </Link>
-            <ChevronRight size={14} aria-hidden="true" />
-            <span
-              className="font-medium"
-              style={{ color: 'var(--color-text)' }}
-              aria-current="page"
-            >
-              Best in {cityData.name}
-            </span>
-          </nav>
-        </div>
-      </div>
-
-      {/* ── Hero header ── */}
-      <div className="max-w-3xl mx-auto px-4 pt-8 pb-6">
-        <h1
-          className="text-3xl sm:text-4xl font-bold mb-2"
-          style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)' }}
-        >
-          Best Dishes in {cityData.name}
-        </h1>
-        <p
-          className="text-base"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          {dishes.length} dish{dishes.length !== 1 ? 'es' : ''} ranked by Gastronome Score, built from reviews, Google ratings, TikTok, and Instagram.
-        </p>
-      </div>
-
-      {/* ── Dish grid ── */}
-      <div className="max-w-3xl mx-auto px-4 pb-16">
-        <ul
-          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-          aria-label={`Best dishes in ${cityData.name}`}
-        >
+    <>
+      <PageHeader
+        title={`Best dishes in ${name}`}
+        intro="Pick a dish to see who makes it best. The number is how many places are known for it."
+        crumbs={[{ label: 'Discover', href: `/discover?city=${encodeURIComponent(name)}` }]}
+      />
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {dishes.map((dish) => (
             <li key={dish.dishSlug}>
               <Link
                 href={`/best/${citySlug}/${dish.dishSlug}`}
-                className="flex items-center gap-3 p-4 rounded-xl border transition-shadow duration-200 hover:shadow-md group"
-                style={{
-                  borderColor: 'var(--color-border)',
-                  background: 'var(--color-surface)',
-                  borderRadius: 'var(--r-card)',
-                }}
+                className="flex h-full items-center justify-between gap-4 px-5 py-4 hover:bg-[var(--color-sky)]"
+                style={{ backgroundColor: 'var(--color-sky-soft)' }}
               >
-                <div
-                  className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                  style={{ background: 'var(--color-surface-alt)' }}
-                  aria-hidden="true"
-                >
-                  <UtensilsCrossed
-                    size={18}
-                    style={{ color: 'var(--color-action)' }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p
-                    className="font-semibold text-sm leading-snug line-clamp-1 transition-colors group-hover:text-[var(--color-action)]"
-                    style={{ color: 'var(--color-text)' }}
-                    title={dish.dishDisplayName}
-                  >
-                    {dish.dishDisplayName}
-                  </p>
-                  <p
-                    className="text-xs mt-0.5"
-                    style={{ color: 'var(--color-text-secondary)' }}
-                  >
-                    {dish.restaurantCount} restaurant{dish.restaurantCount !== 1 ? 's' : ''}
-                  </p>
-                </div>
-                <ChevronRight
-                  size={16}
-                  aria-hidden="true"
-                  style={{ color: 'var(--color-text-secondary)', flexShrink: 0 }}
-                />
+                <span className="display text-3xl">{dish.dishDisplayName}</span>
+                <span className="display text-3xl">
+                  {dish.restaurantCount}
+                  <span className="sr-only"> restaurants</span>
+                </span>
               </Link>
             </li>
           ))}
         </ul>
-
-        <p
-          className="mt-8 text-xs text-center"
-          style={{ color: 'var(--color-text-secondary)' }}
-        >
-          Only dishes with at least 3 restaurants and verified Gastronome Scores are shown.
-        </p>
       </div>
-    </main>
+    </>
   )
 }

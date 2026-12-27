@@ -56,7 +56,7 @@ export default function NewListForm() {
       <button
         type="submit"
         disabled={!name.trim()}
-        className="action-cta px-4 min-h-[44px] text-sm font-medium rounded-md disabled:opacity-40"
+        className="action-cta px-4 min-h-[44px] text-sm font-medium disabled:opacity-40"
       >
         Create
       </button>

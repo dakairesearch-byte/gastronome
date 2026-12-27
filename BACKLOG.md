@@ -22,7 +22,7 @@
 
 - [ ] [steward] Schedule `scrapeChips.ts` — new dish mentions need a paid Apify account; the last one was cancelled.
 - [ ] [steward] Recompute `social_score` nightly — see LAUNCH_CHECKLIST item 8.
-- [ ] [design] Update the script table and the "inline secrets" landmine in `CLAUDE.md` — both describe scripts that no longer exist. Needs the owner, since agents may not edit that file.
+- [ ] [steward] Rename or merge odd dish names in `restaurant_top_dishes` — `src/lib/dishes.ts` hides phrases like "gracious staff" when showing them, but they are still stored.
 
 ## In review
 (items moved here when PRs are open)

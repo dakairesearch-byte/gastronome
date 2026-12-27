@@ -95,11 +95,9 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
     <section aria-label="Community verdicts">
       <div className="mb-3">
         <span
-          className="text-xs uppercase block mb-2.5"
+          className="text-xs block mb-2.5"
           style={{
             color: 'var(--color-accent)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.18em',
             fontWeight: 500,
           }}
         >
@@ -107,23 +105,17 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
         </span>
         <h2
           className="text-2xl"
-          style={{
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 500,
-            color: 'var(--color-text)',
-            letterSpacing: '-0.005em',
-          }}
         >
           Community
         </h2>
         <div
           className="mt-3"
-          style={{ width: 48, height: 1, backgroundColor: 'var(--color-accent)' }}
+          style={{ width: 48, height: 1, backgroundColor: 'var(--color-action)' }}
         />
       </div>
 
       <div
-        className="px-4 py-4 rounded-xl"
+        className="px-4 py-4 "
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -135,10 +127,8 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
             {showScore && stats && (
               <div className="flex items-end gap-2">
                 <span
-                  className="text-3xl"
+                  className="display text-3xl"
                   style={{
-                    fontFamily: 'var(--font-heading)',
-                    fontWeight: 700,
                     color: 'var(--color-text)',
                     lineHeight: 1,
                   }}
@@ -148,7 +138,7 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
                 <div className="flex flex-col gap-0.5 pb-0.5">
                   <span
                     className="text-xs"
-                    style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                    style={{ color: 'var(--color-text-secondary)' }}
                   >
                     community mean
                   </span>
@@ -179,19 +169,19 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
               <div>
                 <span
                   className="text-sm font-semibold"
-                  style={{ color: 'var(--color-text)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text)' }}
                 >
                   {returnRateLabel.split(' · ')[0]}
                 </span>
                 <span
                   className="text-xs ml-1.5"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   would return
                 </span>
                 <p
                   className="text-xs mt-0.5"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   {fuzzyBand(stats!.n_return_asked)} diners asked
                 </p>
@@ -207,17 +197,16 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
               <li
                 key={i}
                 className="flex items-center gap-2.5 text-sm"
-                style={{ fontFamily: 'var(--font-body)', color: 'var(--color-text)' }}
+                style={{ color: 'var(--color-text)' }}
               >
                 <span
-                  className="inline-flex items-center justify-center text-xs font-semibold flex-shrink-0"
+                  className="display inline-flex items-center justify-center text-xl flex-shrink-0"
                   style={{
                     width: 28,
                     height: 28,
                     borderRadius: '999px',
-                    backgroundColor: 'rgba(142,59,70,0.10)',
+                    backgroundColor: 'var(--color-sky-soft)',
                     color: 'var(--color-action)',
-                    fontFamily: 'var(--font-heading)',
                   }}
                   aria-hidden="true"
                 >
@@ -251,7 +240,6 @@ export default async function CommunityModule({ restaurantId }: CommunityModuleP
             className="text-xs mt-3 pt-3"
             style={{
               color: 'var(--color-text-secondary)',
-              fontFamily: 'var(--font-body)',
               borderTop: (showScore || showReturnRate || showNamedVerdicts) ? '1px solid var(--color-border)' : 'none',
             }}
           >

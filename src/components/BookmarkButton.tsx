@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bookmark, BookmarkCheck, Check, Plus } from 'lucide-react'
+import { Bookmark, BookmarkCheck, Check, ListPlus, Plus } from 'lucide-react'
 import {
   createCollection,
   toggleFavorite,
@@ -19,9 +19,8 @@ interface BookmarkButtonProps {
   restaurantId: string
   /**
    * Presentation variant.
-   *   - `hero` (default) — translucent white-on-dark pill matching the
-   *     dark hero on the restaurant detail page, sits next to Share.
-   *   - `card` — smaller, dark-on-light round icon for restaurant cards.
+   *   - `hero` (default): two labelled buttons, for the restaurant page.
+   *   - `card`: two icon buttons.
    */
   variant?: 'hero' | 'card'
   className?: string
@@ -33,7 +32,7 @@ interface BookmarkButtonProps {
  * Bookmark toggle + "save to collection" popover.
  *
  * Primary tap: toggles the flat favorites list (shows up on the home
- * "Your Favorites" rail). A small ▾ affordance opens a popover that
+ * "Your Favorites" rail). The list button opens a popover that
  * lets users drop the restaurant into any named collection, or create
  * a new one inline.
  *
@@ -183,20 +182,16 @@ export default function BookmarkButton({
 
   const buttonClass =
     variant === 'hero'
-      ? `inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs font-medium text-gray-200 border border-white/10 transition-colors ${
-          isFavorite ? 'bg-white/20 text-white' : ''
-        }`
-      : `inline-flex items-center justify-center w-11 h-11 rounded-full bg-white/90 hover:bg-white shadow-md text-gray-700 transition-colors ${
-          isFavorite ? 'text-[var(--color-action)]' : ''
-        }`
+      ? 'inline-flex items-center gap-2 px-5 min-h-[48px] font-bold action-cta'
+      : 'inline-flex items-center justify-center w-11 h-11 hover:bg-[var(--color-sky-soft)]'
 
   const chevronClass =
     variant === 'hero'
-      ? 'inline-flex items-center justify-center w-7 py-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-lg text-xs text-gray-200 border border-white/10 transition-colors'
-      : 'inline-flex items-center justify-center w-9 h-11 rounded-full bg-white/90 hover:bg-white shadow-md text-gray-700 text-xs transition-colors'
+      ? 'inline-flex items-center gap-2 px-5 min-h-[48px] font-bold border-2 border-[var(--color-ink)] hover:bg-white/40'
+      : 'inline-flex items-center justify-center w-11 h-11 hover:bg-[var(--color-sky-soft)]'
 
   return (
-    <div ref={rootRef} className={`relative inline-flex items-stretch gap-1 ${className}`}>
+    <div ref={rootRef} className={`relative inline-flex items-stretch ${variant === 'hero' ? 'gap-2.5 flex-wrap' : ''} ${className}`}>
       <button
         type="button"
         onClick={handleToggleFavorite}
@@ -214,7 +209,11 @@ export default function BookmarkButton({
         title={!user ? 'Sign in to save' : undefined}
         className={buttonClass}
       >
-        {isFavorite ? <BookmarkCheck size={14} aria-hidden="true" /> : <Bookmark size={14} aria-hidden="true" />}
+        {isFavorite ? (
+          <BookmarkCheck size={20} strokeWidth={2.4} aria-hidden="true" />
+        ) : (
+          <Bookmark size={20} aria-hidden="true" />
+        )}
         {variant === 'hero' && (isFavorite ? 'Saved' : 'Save')}
       </button>
 
@@ -224,25 +223,26 @@ export default function BookmarkButton({
         onClick={handleOpenCollections}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Save to a named list"
-        title="Save to a named list"
+        aria-label="Add to a list"
+        title="Add to a list"
         className={chevronClass}
       >
-        <span aria-hidden="true">▾</span>
+        <ListPlus size={20} aria-hidden="true" />
+        {variant === 'hero' && 'Add to a list'}
       </button>
 
       {toast && (
         <AnchoredLayer anchor={rootRef}>
         <div
           role="status"
-          className="flex items-center gap-3 px-3 py-1.5 rounded-md shadow-lg bg-gray-900 text-white text-xs whitespace-nowrap"
+          className="flex items-center gap-3 px-3 py-1.5 bg-gray-900 text-white text-xs whitespace-nowrap"
         >
           <span>{toast}</span>
           {lastAction && (
             <button
               type="button"
               onClick={handleUndoFavorite}
-              className="text-white/90 hover:text-white font-semibold uppercase tracking-wider underline-offset-2 underline"
+              className="text-white/90 hover:text-white font-semibold underline-offset-2 underline"
               aria-label="Undo"
             >
               Undo
@@ -257,17 +257,17 @@ export default function BookmarkButton({
         <div
           role="dialog"
           aria-label="Add to a list"
-          className="w-72 rounded-lg shadow-xl border border-gray-200 bg-white text-gray-900 overflow-hidden"
+          className="w-72 border border-gray-200 bg-white text-gray-900 overflow-hidden"
         >
           <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wider font-semibold text-gray-500">
+            <p className="text-xs font-semibold text-gray-500">
               Add to a list
             </p>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close"
-              className="-m-2.5 p-2.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-sm text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+              className="-m-2.5 p-2.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-gray-400 hover:bg-gray-100 hover:text-gray-600"
             >
               ×
             </button>
@@ -328,7 +328,7 @@ export default function BookmarkButton({
                 onClick={handleCreateCollection}
                 disabled={!newName.trim()}
                 aria-label="Create list"
-                className="action-cta inline-flex items-center justify-center w-9 h-9 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="action-cta inline-flex items-center justify-center w-9 h-9 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus size={16} />
               </button>

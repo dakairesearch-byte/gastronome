@@ -1,6 +1,6 @@
 export function RestaurantCardSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 overflow-hidden h-full">
+    <div className="bg-white border border-gray-100 overflow-hidden h-full">
       <div className="h-32 animate-shimmer" />
       <div className="p-4 space-y-3">
         <div className="h-5 animate-shimmer rounded w-3/4" />
@@ -24,7 +24,7 @@ export function RestaurantCardSkeleton() {
  */
 export function RestaurantCardHeroSkeleton() {
   return (
-    <div className="rounded-2xl border border-gray-100 overflow-hidden bg-white h-full flex flex-col">
+    <div className="border border-gray-100 overflow-hidden bg-white h-full flex flex-col">
       {/* Media — matches the real card's aspect-[16/10] hero photo. */}
       <div className="aspect-[16/10] animate-shimmer" />
 
@@ -63,10 +63,10 @@ export function RestaurantCardHeroSkeleton() {
  */
 export function RestaurantCardCompactSkeleton() {
   return (
-    <div className="rounded-2xl border border-gray-100 overflow-hidden bg-white">
+    <div className="border border-gray-100 overflow-hidden bg-white">
       <div className="flex gap-3 p-3 sm:p-4">
         {/* 80x80 thumbnail */}
-        <div className="shrink-0 w-20 h-20 rounded-xl animate-shimmer" />
+        <div className="shrink-0 w-20 h-20 animate-shimmer" />
 
         <div className="flex-1 min-w-0 space-y-2">
           {/* Title */}

@@ -57,7 +57,7 @@ function VideoThumbnail({ video }: { video: RestaurantVideo }) {
       <div className={`absolute inset-0 ${gradient} flex flex-col justify-between p-3 text-white`}>
         <div className="flex items-center justify-between">
           <Icon size={20} className="drop-shadow" />
-          <span className="px-1.5 py-0.5 bg-white/15 backdrop-blur-sm rounded text-[10px] font-bold uppercase tracking-wide">
+          <span className="px-1.5 py-0.5 bg-white/15 rounded text-xs font-bold">
             {video.platform}
           </span>
         </div>
@@ -68,7 +68,7 @@ function VideoThumbnail({ video }: { video: RestaurantVideo }) {
             </p>
           )}
           {video.caption && (
-            <p className="text-[11px] opacity-80 line-clamp-2 leading-snug">
+            <p className="text-xs opacity-80 line-clamp-2 leading-snug">
               {video.caption}
             </p>
           )}
@@ -205,10 +205,10 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="h-8 bg-gray-100 rounded-lg w-48 animate-pulse" />
+        <div className="h-8 bg-gray-100 w-48 animate-pulse" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="aspect-[9/16] max-h-[420px] bg-gray-100 rounded-xl animate-pulse" />
+            <div key={i} className="aspect-[9/16] max-h-[420px] bg-gray-100 animate-pulse" />
           ))}
         </div>
       </div>
@@ -225,7 +225,7 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
 
   if (videos.length === 0) {
     return (
-      <div className="py-10 text-center border border-dashed border-gray-200 rounded-xl bg-gray-50">
+      <div className="py-10 text-center border border-dashed border-gray-200 bg-gray-50">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gray-100 mb-4">
           <Play className="h-6 w-6 text-gray-400" />
         </div>
@@ -256,15 +256,15 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Platform tabs */}
-        <div className="flex items-center bg-gray-100 rounded-lg p-1">
+        <div className="inline-flex" role="group" aria-label="Show videos from">
           {tabs.map((tab) => (
             <button
               key={tab.value}
               onClick={() => setPlatform(tab.value)}
-              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
-                platform === tab.value
-                  ? 'bg-white text-[var(--color-action)] shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
+              type="button"
+              aria-pressed={platform === tab.value}
+              className={`px-4 min-h-[44px] font-semibold border-2 -ml-0.5 first:ml-0 border-[var(--color-ink)] ${
+                platform === tab.value ? 'bg-[var(--color-ink)] text-white' : ''
               }`}
             >
               {tab.label}
@@ -278,7 +278,8 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="text-sm text-gray-600 bg-transparent border-none outline-none cursor-pointer font-medium"
+            aria-label="Sort videos"
+            className="min-h-[44px] bg-transparent font-semibold cursor-pointer"
           >
             {sortOptions.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -299,7 +300,7 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
           <button
             key={video.id}
             onClick={() => setSelectedVideo(video)}
-            className="group relative aspect-[9/16] max-h-[420px] rounded-xl overflow-hidden bg-gray-100 text-left"
+            className="group relative aspect-[9/16] max-h-[420px] overflow-hidden bg-gray-100 text-left"
           >
             <VideoThumbnail video={video} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />
@@ -309,14 +310,14 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
 
             {/* Play icon center */}
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+              <div className="w-12 h-12 bg-white/90 rounded-full flex items-center justify-center ">
                 <Play size={20} className="text-gray-900 ml-0.5" />
               </div>
             </div>
 
             {/* Platform badge */}
-            <span className="absolute top-2 left-2 px-2 py-0.5 bg-black/50 backdrop-blur-sm rounded-md text-xs text-white font-medium uppercase">
-              {video.platform}
+            <span className="absolute top-2 left-2 px-2 py-0.5 bg-black/70 text-sm text-white font-medium">
+              {video.platform === 'tiktok' ? 'TikTok' : 'Instagram'}
             </span>
 
             {/* Bottom info */}
@@ -356,7 +357,7 @@ export default function VideoGallery({ restaurantId }: VideoGalleryProps) {
       {/* Modal overlay */}
       {selectedVideo && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) handleCloseModal()
           }}

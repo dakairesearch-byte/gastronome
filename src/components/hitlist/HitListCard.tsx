@@ -127,7 +127,7 @@ export default function HitListCard({
       {/* Inner wrapper is needed for the grid-rows height-collapse trick */}
       <div style={{ overflow: 'hidden', minHeight: 0 }}>
         <div
-          className="flex items-center gap-3 px-4 py-3 rounded-xl border"
+          className="flex items-center gap-3 px-4 py-3 border"
           style={{
             background: 'var(--color-surface)',
             borderColor: 'var(--color-border)',
@@ -141,11 +141,7 @@ export default function HitListCard({
             tabIndex={0}
           >
             <p
-              className="font-semibold text-sm leading-snug truncate group-hover:underline"
-              style={{
-                color: 'var(--color-text)',
-                fontFamily: 'var(--font-heading)',
-              }}
+              className="display text-2xl leading-snug truncate group-hover:underline"
             >
               {restaurant.name}
             </p>
@@ -175,7 +171,7 @@ export default function HitListCard({
             disabled={busy}
             aria-label={`Mark ${restaurant.name} as visited`}
             title="Been there"
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
             style={{
               minWidth: '44px',
               minHeight: '44px',

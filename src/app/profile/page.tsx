@@ -10,14 +10,11 @@ import {
   History,
   Loader2,
   LogOut,
-  Star,
   Trash2,
   UserCircle,
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
-import { displayCuisine, getRestaurantPhotoUrl } from '@/lib/restaurant'
-import { formatRating } from '@/lib/format'
 import type { City, Profile, Restaurant } from '@/types/database'
 import {
   useCollections,
@@ -32,6 +29,8 @@ import {
 } from '@/components/home/RecentSearches'
 // [sweep-2026-05-26-v3 P0-1] EmptyState + sign-in modal for unauthenticated view.
 import EmptyState from '@/components/EmptyState'
+import PageHeader from '@/components/PageHeader'
+import RestaurantCard from '@/components/RestaurantCard'
 import { openSignInModal } from '@/components/auth/SignInModalHost'
 
 /**
@@ -118,10 +117,9 @@ export default function ProfilePage() {
   // secondary CTA links to sign-up flow.
   if (!user) {
     return (
-      <div
-        className="flex items-center justify-center min-h-[70vh] px-6"
-        style={{ backgroundColor: 'var(--color-background)' }}
-      >
+      <>
+      <PageHeader title="Your profile" />
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         <EmptyState
           icon={UserCircle}
           title="Sign in to see your profile"
@@ -132,74 +130,37 @@ export default function ProfilePage() {
           onSecondaryCtaClick={() => openSignInModal({ mode: 'signup', redirectTo: '/profile' })}
         />
       </div>
+      </>
     )
   }
 
   return (
-    <div
-      className="min-h-screen"
-      style={{ backgroundColor: 'var(--color-background)' }}
-    >
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <header className="mb-8 flex items-start justify-between gap-4">
-          <div>
-            <p
-              className="text-xs uppercase mb-2"
-              style={{
-                color: 'var(--color-accent)',
-                fontFamily: 'var(--font-body)',
-                letterSpacing: '0.16em',
-                fontWeight: 500,
-              }}
-            >
-              Your profile
-            </p>
-            <h1
-              className="text-4xl"
-              style={{
-                color: 'var(--color-text)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 400,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              {profile?.display_name || profile?.username || 'Welcome back'}
-            </h1>
+    <>
+      <PageHeader title={profile?.display_name || profile?.username || 'Your profile'}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex" role="tablist">
+            <TabButton
+              active={tab === 'collections'}
+              onClick={() => setTab('collections')}
+              label="Lists"
+            />
+            <TabButton
+              active={tab === 'settings'}
+              onClick={() => setTab('settings')}
+              label="Settings"
+            />
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs uppercase rounded-sm transition-colors hover:bg-gray-50 flex-shrink-0"
-            style={{
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.14em',
-              fontWeight: 500,
-              color: 'var(--color-text-secondary)',
-              border: '1px solid var(--color-border)',
-            }}
+            className="inline-flex items-center gap-2 min-h-[44px] font-semibold underline underline-offset-4"
           >
-            <LogOut size={14} />
+            <LogOut size={18} aria-hidden="true" />
             Sign out
           </button>
-        </header>
-
-        <nav
-          className="flex gap-1 mb-8"
-          style={{ borderBottom: '1px solid var(--color-border)' }}
-          role="tablist"
-        >
-          <TabButton
-            active={tab === 'collections'}
-            onClick={() => setTab('collections')}
-            label="Lists"
-          />
-          <TabButton
-            active={tab === 'settings'}
-            onClick={() => setTab('settings')}
-            label="Settings"
-          />
-        </nav>
-
+        </div>
+      </PageHeader>
+      <div className="max-w-7xl mx-auto px-6 lg:px-8 py-10 lg:py-14">
         {tab === 'collections' ? (
           <CollectionsPanel />
         ) : (
@@ -211,7 +172,7 @@ export default function ProfilePage() {
           />
         )}
       </div>
-    </div>
+    </>
   )
 }
 
@@ -232,17 +193,8 @@ function TabButton({
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className="px-4 py-3 text-xs uppercase transition-colors"
-      style={{
-        fontFamily: 'var(--font-body)',
-        letterSpacing: '0.14em',
-        fontWeight: 500,
-        color: active ? 'var(--color-text)' : 'var(--color-text-secondary)',
-        borderBottom: active
-          ? '2px solid var(--color-primary)'
-          : '2px solid transparent',
-        marginBottom: '-1px',
-      }}
+      className="px-5 min-h-[44px] font-semibold border-2 -ml-0.5 first:ml-0 border-[var(--color-ink)]"
+      style={active ? { backgroundColor: 'var(--color-ink)', color: '#fff' } : undefined}
     >
       {label}
     </button>
@@ -274,9 +226,7 @@ function CollectionsPanel() {
     ;(async () => {
       const { data } = await supabase
         .from('restaurants')
-        .select(
-          'id, name, cuisine, city, neighborhood, photo_url, google_photo_url, yelp_photo_url, google_rating, yelp_rating'
-        )
+        .select('*')
         .in('id', allIds)
       if (!active || !data) return
       const next: Record<string, Restaurant> = {}
@@ -293,7 +243,7 @@ function CollectionsPanel() {
   if (isEmpty) {
     return (
       <div
-        className="rounded-sm text-center p-10"
+        className="text-center p-10"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
@@ -306,11 +256,6 @@ function CollectionsPanel() {
         />
         <h2
           className="text-xl mb-2"
-          style={{
-            color: 'var(--color-text)',
-            fontFamily: 'var(--font-heading)',
-            fontWeight: 400,
-          }}
         >
           Nothing saved yet
         </h2>
@@ -318,19 +263,15 @@ function CollectionsPanel() {
           className="text-sm mb-6 max-w-sm mx-auto"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            fontWeight: 300,
           }}
         >
           Tap the bookmark on any restaurant to save it here.
         </p>
         <Link
           href="/discover"
-          className="inline-block px-6 py-2.5 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90"
+          className="inline-block px-6 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90"
           style={{
-            backgroundColor: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
+            backgroundColor: 'var(--color-action)',
             fontWeight: 500,
           }}
         >
@@ -344,11 +285,9 @@ function CollectionsPanel() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <p
-          className="text-xs uppercase"
+          className="text-xs"
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
             fontWeight: 500,
           }}
         >
@@ -405,7 +344,6 @@ function CollectionSection({
       ) : (
         <h2
           className="text-lg font-semibold mb-3"
-          style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}
         >
           Saved
         </h2>
@@ -413,85 +351,20 @@ function CollectionSection({
 
       {items.length === 0 ? (
         <p
-          className="text-xs italic p-4 rounded-sm"
+          className="text-xs italic p-4 "
           style={{
             color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
             backgroundColor: 'var(--color-surface)',
             border: '1px dashed var(--color-border)',
           }}
         >
-          Nothing here yet. Use the arrow next to any bookmark to add a restaurant.
+          Nothing here yet. Use the list button on any restaurant to add it.
         </p>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {items.map((r) => {
-            const photo = getRestaurantPhotoUrl(r)
-            const rating = formatRating(r.google_rating ?? r.yelp_rating)
-            return (
-              <Link
-                key={r.id}
-                href={`/restaurants/${r.id}`}
-                className="flex items-center gap-3 p-3 rounded-sm transition-all hover:shadow-sm"
-                style={{
-                  backgroundColor: 'var(--color-surface)',
-                  border: '1px solid var(--color-border)',
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo}
-                  alt={r.name}
-                  className="w-14 h-14 object-cover rounded-sm flex-shrink-0"
-                />
-                <div className="flex-1 min-w-0">
-                  <p
-                    className="text-[10px] uppercase mb-0.5"
-                    style={{
-                      color: 'var(--color-accent)',
-                      fontFamily: 'var(--font-body)',
-                      letterSpacing: '0.12em',
-                      fontWeight: 500,
-                    }}
-                  >
-                    {displayCuisine(r.cuisine)}
-                  </p>
-                  <p
-                    className="truncate text-sm"
-                    style={{
-                      color: 'var(--color-text)',
-                      fontFamily: 'var(--font-heading)',
-                      fontWeight: 500,
-                    }}
-                  >
-                    {r.name}
-                  </p>
-                  <p
-                    className="text-xs flex items-center gap-1 mt-0.5"
-                    style={{
-                      color: 'var(--color-text-secondary)',
-                      fontFamily: 'var(--font-body)',
-                    }}
-                  >
-                    {rating && (
-                      <>
-                        <Star
-                          size={11}
-                          fill="currentColor"
-                          style={{ color: 'var(--color-primary)' }}
-                        />
-                        <span>{rating}</span>
-                        <span className="mx-1">·</span>
-                      </>
-                    )}
-                    <span className="truncate">
-                      {r.neighborhood || r.city || ''}
-                    </span>
-                  </p>
-                </div>
-              </Link>
-            )
-          })}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {items.map((r) => (
+            <RestaurantCard key={r.id} restaurant={r} />
+          ))}
         </div>
       )}
     </section>
@@ -602,12 +475,11 @@ function SettingsPanel({
     <form onSubmit={onSubmit} className="space-y-6">
       {error && (
         <div
-          className="p-3 rounded-sm border text-sm flex items-start gap-2"
+          className="p-3 border text-sm flex items-start gap-2"
           style={{
             backgroundColor: '#fdf2f2',
             borderColor: '#f5c2c2',
             color: '#9c2a2a',
-            fontFamily: 'var(--font-body)',
           }}
         >
           <AlertCircle size={16} className="flex-shrink-0 mt-0.5" />
@@ -616,12 +488,11 @@ function SettingsPanel({
       )}
       {success && (
         <div
-          className="p-3 rounded-sm border text-sm"
+          className="p-3 border text-sm"
           style={{
             backgroundColor: '#f0f7f2',
             borderColor: '#c6ddd1',
             color: '#2d6b4d',
-            fontFamily: 'var(--font-body)',
           }}
         >
           {success}
@@ -629,20 +500,14 @@ function SettingsPanel({
       )}
 
       <section
-        className="p-6 rounded-sm space-y-5"
+        className="p-6 space-y-5"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
         <h2
-          className="text-xs uppercase"
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
-            fontWeight: 500,
-          }}
+          className="text-xs" style={{ color: 'var(--color-text-secondary)', fontWeight: 500, }}
         >
           Account
         </h2>
@@ -683,20 +548,14 @@ function SettingsPanel({
       </section>
 
       <section
-        className="p-6 rounded-sm space-y-5"
+        className="p-6 space-y-5"
         style={{
           backgroundColor: 'var(--color-surface)',
           border: '1px solid var(--color-border)',
         }}
       >
         <h2
-          className="text-xs uppercase"
-          style={{
-            color: 'var(--color-text-secondary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
-            fontWeight: 500,
-          }}
+          className="text-xs" style={{ color: 'var(--color-text-secondary)', fontWeight: 500, }}
         >
           Preferences
         </h2>
@@ -724,7 +583,6 @@ function SettingsPanel({
               className="text-sm mb-1 flex items-center gap-1.5"
               style={{
                 color: 'var(--color-text)',
-                fontFamily: 'var(--font-body)',
                 fontWeight: 500,
               }}
             >
@@ -735,7 +593,6 @@ function SettingsPanel({
               className="text-xs"
               style={{
                 color: 'var(--color-text-secondary)',
-                fontFamily: 'var(--font-body)',
               }}
             >
               {recentCount === 0
@@ -747,10 +604,8 @@ function SettingsPanel({
             type="button"
             onClick={handleClearRecent}
             disabled={recentCount === 0}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs uppercase rounded-sm transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-4 min-h-[48px] text-base font-semibold transition-colors hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
             style={{
-              fontFamily: 'var(--font-body)',
-              letterSpacing: '0.14em',
               fontWeight: 500,
               color: 'var(--color-text)',
               border: '1px solid var(--color-border)',
@@ -766,10 +621,8 @@ function SettingsPanel({
         <button
           type="button"
           onClick={onSignOut}
-          className="inline-flex items-center gap-2 px-5 py-2.5 text-xs uppercase rounded-sm transition-colors hover:bg-gray-50"
+          className="inline-flex items-center gap-2 px-5 min-h-[48px] text-base font-semibold transition-colors hover:bg-gray-50"
           style={{
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.14em',
             fontWeight: 500,
             color: '#9c2a2a',
             border: '1px solid var(--color-border)',
@@ -781,11 +634,9 @@ function SettingsPanel({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-8 py-3 text-xs uppercase rounded-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-2 px-8 min-h-[48px] text-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           style={{
-            backgroundColor: 'var(--color-primary)',
-            fontFamily: 'var(--font-body)',
-            letterSpacing: '0.16em',
+            backgroundColor: 'var(--color-action)',
             fontWeight: 500,
           }}
         >
@@ -804,7 +655,6 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--color-border)',
   borderRadius: '2px',
   color: 'var(--color-text)',
-  fontFamily: 'var(--font-body)',
   // 16px minimum prevents iOS Safari zoom-on-focus (same convention as
   // the waitlist + reset-password inputs). At 14px, focusing any settings
   // field auto-zoomed the viewport and left the page horizontally pannable.
@@ -821,11 +671,9 @@ function Field({
   return (
     <label className="block">
       <span
-        className="block text-xs uppercase mb-1.5"
+        className="block text-xs mb-1.5"
         style={{
           color: 'var(--color-text-secondary)',
-          fontFamily: 'var(--font-body)',
-          letterSpacing: '0.1em',
           fontWeight: 500,
         }}
       >
@@ -842,7 +690,6 @@ function Hint({ children }: { children: React.ReactNode }) {
       className="text-xs mt-1.5"
       style={{
         color: 'var(--color-text-secondary)',
-        fontFamily: 'var(--font-body)',
       }}
     >
       {children}

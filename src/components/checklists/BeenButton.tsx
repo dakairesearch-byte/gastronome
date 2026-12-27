@@ -78,7 +78,7 @@ export default function BeenButton({
       {error && (
         <span
           role="alert"
-          className="absolute left-0 top-full mt-1 text-xs whitespace-nowrap rounded px-2 py-1 shadow-md"
+          className="absolute left-0 top-full mt-1 text-xs whitespace-nowrap rounded px-2 py-1 "
           style={{
             backgroundColor: 'var(--color-surface)',
             color: '#dc2626',

@@ -291,7 +291,7 @@ export default function VerdictSheet({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-50 bg-black/50"
+        className="fixed inset-0 z-[70] bg-black/50"
         aria-hidden="true"
         onClick={onClose}
       />
@@ -302,12 +302,12 @@ export default function VerdictSheet({
         aria-modal="true"
         aria-label={`Log your verdict for ${restaurantName}`}
         className={[
-          'fixed z-50',
+          'fixed z-[70]', // above the tab bar
           // Mobile: bottom sheet
           'bottom-0 left-0 right-0',
           // Desktop: centered modal
           'sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2',
-          'sm:max-w-md sm:w-full sm:rounded-xl',
+          'sm:max-w-md sm:w-full sm:',
           'rounded-t-2xl',
           'overflow-hidden',
         ].join(' ')}
@@ -331,14 +331,13 @@ export default function VerdictSheet({
           >
             <div>
               <p
-                className="text-[11px] uppercase tracking-widest"
-                style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)', fontWeight: 500 }}
+                className="text-xs"
+                style={{ color: 'var(--color-text-secondary)', fontWeight: 500 }}
               >
                 Your verdict
               </p>
               <h2
                 className="text-base mt-0.5"
-                style={{ fontFamily: 'var(--font-heading)', fontWeight: 600, color: 'var(--color-text)' }}
               >
                 {restaurantName}
               </h2>
@@ -363,8 +362,8 @@ export default function VerdictSheet({
           <div className="px-5 pb-6 pt-4">
             {errorMsg && (
               <p
-                className="mb-3 text-sm px-3 py-2 rounded-md"
-                style={{ backgroundColor: 'rgba(220,38,38,0.08)', color: '#b91c1c', fontFamily: 'var(--font-body)' }}
+                className="mb-3 text-sm px-3 py-2 "
+                style={{ backgroundColor: 'rgba(220,38,38,0.08)', color: '#b91c1c' }}
                 role="alert"
               >
                 {errorMsg}
@@ -375,8 +374,7 @@ export default function VerdictSheet({
             {tier === 'been' && (
               <div className="text-center py-4">
                 <p
-                  className="text-lg mb-6"
-                  style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', fontWeight: 500 }}
+                  className="display text-3xl mb-6"
                 >
                   Have you been here?
                 </p>
@@ -384,13 +382,11 @@ export default function VerdictSheet({
                   type="button"
                   onClick={handleBeen}
                   disabled={submitting}
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3 text-sm font-semibold uppercase tracking-wider transition-colors disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 px-8 min-h-[48px] text-base font-semibold font-semibold transition-colors disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--color-action)',
                     color: 'var(--color-on-action)',
                     borderRadius: 'var(--r-input)',
-                    fontFamily: 'var(--font-body)',
-                    letterSpacing: '0.08em',
                     minWidth: 160,
                     minHeight: 44,
                   }}
@@ -405,14 +401,13 @@ export default function VerdictSheet({
             {tier === 'return' && (
               <div className="py-2">
                 <p
-                  className="text-lg mb-1"
-                  style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', fontWeight: 500 }}
+                  className="display text-3xl mb-1"
                 >
                   Would you go back?
                 </p>
                 <p
                   className="text-sm mb-6"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Optional — skip anytime.
                 </p>
@@ -421,12 +416,11 @@ export default function VerdictSheet({
                     type="button"
                     onClick={() => handleReturn(true)}
                     disabled={submitting}
-                    className="flex-1 inline-flex items-center justify-center py-3 text-sm font-semibold transition-colors disabled:opacity-50"
+                    className="flex-1 inline-flex items-center justify-center min-h-[48px] text-base font-semibold font-semibold transition-colors disabled:opacity-50"
                     style={{
                       backgroundColor: 'var(--color-action)',
                       color: 'var(--color-on-action)',
                       borderRadius: 'var(--r-input)',
-                      fontFamily: 'var(--font-body)',
                       fontWeight: 600,
                       minHeight: 44,
                     }}
@@ -437,12 +431,11 @@ export default function VerdictSheet({
                     type="button"
                     onClick={() => handleReturn(false)}
                     disabled={submitting}
-                    className="flex-1 inline-flex items-center justify-center py-3 text-sm font-semibold transition-colors disabled:opacity-50"
+                    className="flex-1 inline-flex items-center justify-center min-h-[48px] text-base font-semibold font-semibold transition-colors disabled:opacity-50"
                     style={{
                       border: '1px solid var(--color-border)',
                       color: 'var(--color-text)',
                       borderRadius: 'var(--r-input)',
-                      fontFamily: 'var(--font-body)',
                       fontWeight: 600,
                       minHeight: 44,
                     }}
@@ -455,7 +448,7 @@ export default function VerdictSheet({
                   onClick={() => handleReturn(null)}
                   disabled={submitting}
                   className="mt-3 w-full text-sm py-2 transition-colors"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Skip this
                 </button>
@@ -466,14 +459,13 @@ export default function VerdictSheet({
             {tier === 'rating' && (
               <div className="py-2">
                 <p
-                  className="text-lg mb-1"
-                  style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', fontWeight: 500 }}
+                  className="display text-3xl mb-1"
                 >
                   Rate it 1–10
                 </p>
                 <p
                   className="text-sm mb-5"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Optional — skip anytime.
                 </p>
@@ -524,10 +516,9 @@ export default function VerdictSheet({
                         </button>
                         {anchor && (
                           <span
-                            className="text-[9px] text-center leading-tight"
+                            className="text-xs text-center leading-tight"
                             style={{
                               color: isSelected ? 'var(--color-action)' : 'var(--color-text-secondary)',
-                              fontFamily: 'var(--font-body)',
                               maxWidth: 44,
                             }}
                           >
@@ -541,7 +532,7 @@ export default function VerdictSheet({
                 {/* 10 tooltip */}
                 <p
                   className="mt-3 text-xs italic"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   A 10 doesn&rsquo;t exist yet.
                 </p>
@@ -550,7 +541,7 @@ export default function VerdictSheet({
                   onClick={() => handleRating(null)}
                   disabled={submitting}
                   className="mt-4 w-full text-sm py-2 transition-colors"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Skip rating
                 </button>
@@ -561,14 +552,13 @@ export default function VerdictSheet({
             {tier === 'dishes' && (
               <div className="py-2">
                 <p
-                  className="text-lg mb-1"
-                  style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', fontWeight: 500 }}
+                  className="display text-3xl mb-1"
                 >
                   What did you have?
                 </p>
                 <p
                   className="text-sm mb-4"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Optional — tap any dishes you tried.
                 </p>
@@ -590,10 +580,9 @@ export default function VerdictSheet({
                               ? '1.5px solid var(--color-action)'
                               : '1px solid var(--color-border)',
                             backgroundColor: active
-                              ? 'rgba(142,59,70,0.08)'
+                              ? 'var(--color-sky-soft)'
                               : 'var(--color-surface)',
                             color: active ? 'var(--color-action)' : 'var(--color-text)',
-                            fontFamily: 'var(--font-body)',
                             fontWeight: active ? 600 : 400,
                             minHeight: 36,
                           }}
@@ -620,11 +609,10 @@ export default function VerdictSheet({
                     }}
                     placeholder="Add a dish…"
                     maxLength={80}
-                    className="flex-1 px-3 py-2 text-sm outline-none"
+                    className="flex-1 px-3 min-h-[48px] text-base font-semibold outline-none"
                     style={{
                       border: '1px solid var(--color-border)',
                       borderRadius: 'var(--r-input)',
-                      fontFamily: 'var(--font-body)',
                       color: 'var(--color-text)',
                       backgroundColor: 'var(--color-surface)',
                     }}
@@ -651,13 +639,11 @@ export default function VerdictSheet({
                   type="button"
                   onClick={handleDishDone}
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 text-sm font-semibold uppercase tracking-wider transition-colors disabled:opacity-50"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] text-base font-semibold font-semibold transition-colors disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--color-action)',
                     color: 'var(--color-on-action)',
                     borderRadius: 'var(--r-input)',
-                    fontFamily: 'var(--font-body)',
-                    letterSpacing: '0.08em',
                     minHeight: 44,
                   }}
                 >
@@ -669,7 +655,7 @@ export default function VerdictSheet({
                   onClick={() => setTier('done')}
                   disabled={submitting}
                   className="mt-2 w-full text-sm py-2 transition-colors"
-                  style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                  style={{ color: 'var(--color-text-secondary)' }}
                 >
                   Skip dishes
                 </button>
@@ -686,20 +672,19 @@ export default function VerdictSheet({
                       width: 56,
                       height: 56,
                       borderRadius: '999px',
-                      backgroundColor: 'rgba(142,59,70,0.10)',
+                      backgroundColor: 'var(--color-sky-soft)',
                     }}
                   >
                     <Check size={28} style={{ color: 'var(--color-action)' }} aria-hidden="true" />
                   </div>
                   <p
-                    className="text-xl mb-1"
-                    style={{ fontFamily: 'var(--font-heading)', color: 'var(--color-text)', fontWeight: 600 }}
+                    className="display text-3xl mb-1"
                   >
                     Verdict logged
                   </p>
                   <p
                     className="text-sm mb-4"
-                    style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-body)' }}
+                    style={{ color: 'var(--color-text-secondary)' }}
                   >
                     Thanks for adding your perspective.
                   </p>
@@ -717,12 +702,11 @@ export default function VerdictSheet({
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold transition-colors"
+                      className="inline-flex items-center justify-center px-6 min-h-[48px] text-base font-semibold font-semibold transition-colors"
                       style={{
                         border: '1px solid var(--color-border)',
                         borderRadius: 'var(--r-input)',
                         color: 'var(--color-text)',
-                        fontFamily: 'var(--font-body)',
                         minHeight: 44,
                       }}
                     >

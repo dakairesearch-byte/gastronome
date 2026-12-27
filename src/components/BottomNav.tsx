@@ -16,50 +16,32 @@ function isActivePath(pathname: string, path: string): boolean {
 export default function BottomNav() {
   const pathname = usePathname()
 
-  // Tabs come from the shared NAV_ITEMS spine (Home, Explore, Search,
-  // Saved, Community) so the bottom bar never drifts from the desktop
-  // header. That fills the 5-tab budget exactly. Account/Profile is NOT
-  // a bottom tab — it lives in the header drawer (mobile) and the
-  // top-right account control (desktop), keeping the bar uncrowded.
-
   return (
     <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 backdrop-blur-md"
+      className="on-ink md:hidden fixed bottom-0 left-0 right-0 z-50"
       style={{
-        backgroundColor: 'rgba(255,255,255,0.95)',
-        borderTop: '1px solid var(--color-border)',
+        backgroundColor: 'var(--color-ink)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
+      aria-label="Primary"
     >
-      {/* min-height (not a fixed h-16) so the icon + 10px label always
-          have vertical room — the "Home" label was clipping when the
-          flex row was locked to 64px. The home-indicator inset is added
-          by the outer <nav>'s paddingBottom, so it stacks on top of this
-          rather than eating into the label space. */}
-      <div className="flex items-center justify-around min-h-16 px-2">
-        {NAV_ITEMS.map((tab) => {
-          const active = isActivePath(pathname, tab.path)
-          const Icon = tab.icon
+      <div className="grid grid-cols-5 min-h-16">
+        {NAV_ITEMS.map(({ path, label, icon: Icon }) => {
+          const active = isActivePath(pathname, path)
           return (
             <Link
-              key={tab.path}
-              href={tab.path}
+              key={path}
+              href={path}
               aria-current={active ? 'page' : undefined}
-              className="relative z-10 flex flex-col items-center justify-center gap-0.5 flex-1 py-2"
-              style={{
-                color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
-              }}
+              className="flex flex-col items-center justify-center gap-0.5 text-xs font-semibold"
+              style={
+                active
+                  ? { backgroundColor: 'var(--color-sky)', color: 'var(--color-ink)' }
+                  : { color: '#fff' }
+              }
             >
-              <Icon size={22} strokeWidth={active ? 2.5 : 1.5} />
-              <span
-                className="text-[10px]"
-                style={{
-                  fontFamily: 'var(--font-body)',
-                  fontWeight: active ? 500 : 400,
-                }}
-              >
-                {tab.label}
-              </span>
+              <Icon size={21} strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
+              {label}
             </Link>
           )
         })}

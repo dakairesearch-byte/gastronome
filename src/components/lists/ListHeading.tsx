@@ -6,7 +6,7 @@ import { deleteCollection, renameCollection, type Collection } from '@/lib/colle
 
 const ICON_BUTTON =
   'inline-flex items-center justify-center w-11 h-11 rounded-full transition-colors hover:bg-gray-100'
-const SMALL_BUTTON = 'px-3 min-h-[36px] text-sm font-medium rounded-md'
+const SMALL_BUTTON = 'px-3 min-h-[36px] text-sm font-medium '
 
 /** A named list's title and size, with rename and delete. */
 export default function ListHeading({ list }: { list: Collection }) {
@@ -54,7 +54,6 @@ export default function ListHeading({ list }: { list: Collection }) {
     <div className="flex flex-wrap items-center gap-x-2 mb-3 min-h-[44px]">
       <h2
         className="text-lg font-semibold break-words min-w-0"
-        style={{ color: 'var(--color-text)', fontFamily: 'var(--font-heading)' }}
       >
         {list.name}
       </h2>

@@ -49,12 +49,12 @@ export default function VideoEmbed({ video, onClose }: VideoEmbedProps) {
     // phone-shaped frame even on big screens. max-h-[90vh] (set by parent)
     // plus the explicit aspect-pad below means the iframe never overflows
     // viewport, which was the other half of the user-reported bug.
-    <div className="bg-white rounded-2xl overflow-hidden shadow-xl max-w-[360px] sm:max-w-[420px] md:max-w-[460px] w-full mx-auto">
+    <div className="bg-white overflow-hidden max-w-[360px] sm:max-w-[420px] md:max-w-[460px] w-full mx-auto">
       {/* Header with close button */}
       {onClose && (
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="px-2 py-0.5 rounded-md bg-gray-100 text-xs font-medium text-gray-600 uppercase shrink-0">
+            <span className="px-2 py-0.5 bg-gray-100 text-xs font-medium text-gray-600 shrink-0">
               {video.platform}
             </span>
             {video.author_display_name && (
@@ -115,7 +115,7 @@ export default function VideoEmbed({ video, onClose }: VideoEmbedProps) {
         {/* Author info (shown when no close button header) */}
         {!onClose && (video.author_display_name || video.author_username) && (
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-gray-100 text-xs font-medium text-gray-600 uppercase">
+            <span className="px-2 py-0.5 bg-gray-100 text-xs font-medium text-gray-600">
               {video.platform}
             </span>
             {video.author_display_name && (
