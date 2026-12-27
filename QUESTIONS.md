@@ -298,3 +298,21 @@ Entry format:
 **Blocking:** Nothing.
 
 **Status:** open
+
+---
+
+## 2026-12-27 — lists — Q-016
+
+**Context:** Checklists and the Hit List record "been there" through `submit_verdict`, which allows 3 a day on restaurants with fewer than 5 verdicts. There are no verdicts yet, so that is every restaurant, and the fourth tick of the day fails.
+
+**Question:** Apply `supabase/migrations/20261227000000_uncap_been_there.sql`?
+
+**Options:**
+  A) Apply it. Ticks are unlimited; ratings, would-return and dish tags keep the limit of 3 a day. Tested on in-memory Postgres.
+  B) Leave it. The app now explains the limit, but a 113-place list takes 38 days to fill in.
+
+**Agent recommendation:** A. A tick carries no score, so it gives nothing to anyone gaming ratings.
+
+**Blocking:** Checklists being useful.
+
+**Status:** open
