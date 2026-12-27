@@ -1,4 +1,4 @@
--- PENDING APPROVAL: Q-016 in QUESTIONS.md. Do not apply until answered.
+-- Approved 2026-12-27 (Q-016 in QUESTIONS.md). Not yet applied: the owner runs it.
 --
 -- submit_verdict lets a user add 3 verdicts a day on restaurants with fewer
 -- than 5. That counts a plain "been there" too, and no restaurant has 5 yet,

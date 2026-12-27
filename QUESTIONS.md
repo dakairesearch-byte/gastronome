@@ -315,7 +315,7 @@ Entry format:
 
 **Blocking:** Checklists being useful.
 
-**Status:** open
+**Status:** answered: Option A approved by owner 2026-12-27. The owner runs it in the Supabase SQL editor.
 
 ---
 

@@ -33,8 +33,8 @@ switching off the leaked key switches that off too.
 - [ ] Supabase → Settings → API Keys: copy the publishable key, and create a secret key.
 - [ ] Vercel → Environment Variables: set `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the publishable key, then redeploy and check the site loads.
 - [ ] GitHub → Actions secrets, and your own `.env.local`: set `SUPABASE_SERVICE_ROLE_KEY` to the new secret key. Vercel does not need it.
-- [ ] Supabase → Settings → API Keys: deactivate the legacy keys. This is what makes the leaked key useless.
-- [ ] Supabase → JWT signing keys: move off the legacy secret and revoke it. Everyone has to sign in again.
+- [ ] Supabase → Settings → API Keys: deactivate the legacy keys.
+- [ ] Supabase → JWT signing keys: move off the legacy secret and revoke it. The leaked key is dead only after this and the step above. Everyone has to sign in again.
 - [ ] Google Cloud: create a new server key for `GOOGLE_PLACES_API_KEY`, then delete the old one.
 - [x] Inline secrets in `scripts/*.sh` are gone from the current code.
 - [ ] Confirm `.env.local` stays gitignored (it is).
