@@ -97,26 +97,27 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
     getEditorialCollectionByFilter({ accolade, cuisine: cuisineParam }) ??
     fallbackCuisineCollection
 
-  // Local, controlled mirror of the query so typing is instant; the URL is
-  // updated (debounced) so the result body and shareable link stay in sync.
+  // What is typed shows at once; the URL, and with it the results, follow
+  // after a short pause. A query arriving from outside (back button, a link)
+  // replaces the text.
   const [draft, setDraft] = useState(query)
-
-  // Keep the input in sync when the URL changes from outside (back/forward,
-  // a city switch, a deep-link). Only overwrite when they actually diverge so
-  // we don't clobber mid-typing.
-  useEffect(() => {
-    setDraft((prev) => (prev === query ? prev : query))
-  }, [query])
+  const [shownQuery, setShownQuery] = useState(query)
+  if (query !== shownQuery) {
+    setShownQuery(query)
+    if (query !== draft.trim()) setDraft(query)
+  }
+  const typingTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(typingTimer.current), [])
 
   /**
-   * Write a partial set of params onto the current URL, preserving everything
-   * else (city, preset/accolade/cuisine deep-link params, mode). Passing a
-   * null/empty value deletes the key. Uses replace + scroll:false so search
-   * typing doesn't spam history or jump the page.
+   * Change some URL params and keep the rest. Null or empty deletes one.
+   * Replaces the history entry, so typing doesn't fill up the back button.
    */
   const patchParams = useCallback(
     (patch: Record<string, string | null>) => {
-      const next = new URLSearchParams(searchParams.toString())
+      // Any pending search update is older than this change.
+      clearTimeout(typingTimer.current)
+      const next = new URLSearchParams(window.location.search)
       for (const [k, v] of Object.entries(patch)) {
         if (v == null || v === '') next.delete(k)
         else next.set(k, v)
@@ -124,17 +125,14 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
       const str = next.toString()
       router.replace(str ? `${pathname}?${str}` : pathname, { scroll: false })
     },
-    [searchParams, router, pathname]
+    [router, pathname]
   )
 
-  // Debounce the URL write for the query so each keystroke doesn't replace().
-  useEffect(() => {
-    const trimmed = draft.trim()
-    if (trimmed === query) return
-    const t = setTimeout(() => patchParams({ q: trimmed || null }), 250)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft])
+  const handleType = (text: string) => {
+    setDraft(text)
+    clearTimeout(typingTimer.current)
+    typingTimer.current = setTimeout(() => patchParams({ q: text.trim() || null }), 250)
+  }
 
   const clearQuery = useCallback(() => {
     setDraft('')
@@ -195,7 +193,7 @@ export default function DiscoverShell({ defaultCity }: { defaultCity: string }) 
             inputMode="search"
             enterKeyHint="search"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => handleType(e.target.value)}
             placeholder="Search restaurants, dishes, neighborhoods…"
             aria-label="Search restaurants, dishes, neighborhoods"
             className="w-full pl-10 pr-10 py-3 rounded-xl transition focus:outline-none"
